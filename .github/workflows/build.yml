@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Intel runner: the Apple Silicon queue has been jammed (GitHub capacity limits)
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
