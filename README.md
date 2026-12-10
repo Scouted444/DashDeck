@@ -5,7 +5,7 @@
 <h1 align="center">DashDeck</h1>
 
 <p align="center">
-  <b>Your car's dashboard, on iPhone &amp; CarPlay.</b><br>
+  <b>Your car's dashboard, on iPhone, CarPlay &amp; Mac.</b><br>
   A home screen of live tiles — clock, maps, music, Spotify, speed, weather and more — that you arrange however you like.
 </p>
 
@@ -13,6 +13,7 @@
   <a href="https://github.com/Scouted444/DashDeck/releases/latest"><img src="https://img.shields.io/github/v/release/Scouted444/DashDeck?style=for-the-badge&color=6b5cff&label=release" alt="Latest release"></a>
   <a href="https://github.com/Scouted444/DashDeck/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Scouted444/DashDeck/build.yml?style=for-the-badge&label=build" alt="Build status"></a>
   <img src="https://img.shields.io/badge/iOS-17%2B-111?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 17+">
+  <img src="https://img.shields.io/badge/macOS-14%2B-111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 14+">
   <img src="https://img.shields.io/badge/SwiftUI-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="SwiftUI">
   <img src="https://img.shields.io/badge/CarPlay-ready-22e08a?style=for-the-badge&logo=apple&logoColor=white" alt="CarPlay">
   <img src="https://img.shields.io/badge/Spotify-1DB954?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify">
@@ -20,7 +21,11 @@
 
 <p align="center">
   <a href="https://github.com/Scouted444/DashDeck/releases/latest/download/DashDeck.ipa">
-    <img src="https://img.shields.io/badge/%E2%AC%87%20%20Download%20DashDeck.ipa-22e08a?style=for-the-badge&labelColor=0d1030" height="42" alt="Download DashDeck.ipa">
+    <img src="https://img.shields.io/badge/%E2%AC%87%20%20iPhone-DashDeck.ipa-22e08a?style=for-the-badge&labelColor=0d1030" height="42" alt="Download for iPhone">
+  </a>
+  &nbsp;
+  <a href="https://github.com/Scouted444/DashDeck/releases/latest/download/DashDeck-mac.dmg">
+    <img src="https://img.shields.io/badge/%E2%AC%87%20%20Mac-DashDeck--mac.dmg-6b5cff?style=for-the-badge&labelColor=0d1030" height="42" alt="Download for Mac">
   </a>
 </p>
 
@@ -65,6 +70,24 @@ Each app comes in **Small**, **Wide** and **Large**, and shows more as it grows 
 
 Mounted on the dash? DashDeck works in landscape, and **Settings → Keep Screen On** stops the phone from locking.
 
+## ✦ On your Mac
+
+<p align="center">
+  <img src=".github/assets/mac.png" alt="DashDeck on Mac" width="100%">
+  <br><sub>Design preview</sub>
+</p>
+
+The same dashboard in a resizable Mac window. It grows to **6 columns** on big screens, tiles lift when you hover over them, and the menu bar has a **Dashboard** menu:
+
+| Shortcut | Action |
+|---|---|
+| `⌘ ⇧ A` | Add App |
+| `⌘ E` | Edit Home Screen |
+| `⌘ ,` | Settings |
+| | Theme (switch from the menu) |
+
+Clock, Weather, Maps, Spotify, Photos and Videos all work on Mac. Speed and Compass are iPhone-only (Macs have no GPS or compass), and so is the Apple Music app. Spotify plays on the Mac itself when nothing else is playing. Works on Apple Silicon and Intel Macs, macOS 14+.
+
 ## ✦ Themes
 
 <p align="center">
@@ -90,11 +113,16 @@ Widgets need iOS 26+. Add them in **iPhone Settings → General → CarPlay → 
 
 ## ✦ Install
 
+**iPhone**
 1. Download **[DashDeck.ipa](https://github.com/Scouted444/DashDeck/releases/latest/download/DashDeck.ipa)** from the latest release.
 2. Sideload it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
 3. Open DashDeck and allow Location (map, speed, weather), Music and Photos when asked.
 
-Every push to `main` builds a fresh release automatically.
+**Mac**
+1. Download **[DashDeck-mac.dmg](https://github.com/Scouted444/DashDeck/releases/latest/download/DashDeck-mac.dmg)** and drag DashDeck into **Applications**.
+2. The first time you open it, macOS blocks it because it isn't notarized by Apple. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+Every push to `main` builds a fresh release with both files automatically.
 
 <details>
 <summary><b>🟢 Set up Spotify</b></summary>
