@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2150"/>
+      <stop offset="0.55" stop-color="#0d1030"/>
+      <stop offset="1" stop-color="#05060f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.62" r="0.5">
+      <stop offset="0" stop-color="#6b5cff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#6b5cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2f5c"/>
+      <stop offset="1" stop-color="#151834"/>
+    </linearGradient>
+    <linearGradient id="cardEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22e08a"/>
+      <stop offset="0.45" stop-color="#ffd23f"/>
+      <stop offset="0.75" stop-color="#ff8a2a"/>
+      <stop offset="1" stop-color="#ff3d77"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- background squircle -->
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="228" fill="url(#glow)"/>
+
+  <!-- deck: back cards -->
+  <rect x="262" y="214" width="500" height="380" rx="64" fill="#ff3d77" opacity="0.55" transform="rotate(-9 512 404)"/>
+  <rect x="262" y="234" width="500" height="380" rx="64" fill="#22e08a" opacity="0.55" transform="rotate(6 512 424)"/>
+
+  <!-- front card -->
+  <g filter="url(#shadow)">
+    <rect x="212" y="300" width="600" height="460" rx="76" fill="url(#card)"/>
+    <rect x="213.5" y="301.5" width="597" height="457" rx="74.5" fill="none" stroke="url(#cardEdge)" stroke-width="3"/>
+  </g>
+
+  <!-- gauge glow -->
+  <path d="M 330 640 A 182 182 0 1 1 694 640" fill="none" stroke="url(#arc)" stroke-width="58" stroke-linecap="round" filter="url(#blur)" opacity="0.7"/>
+  <!-- gauge track + arc -->
+  <path d="M 330 640 A 182 182 0 1 1 694 640" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="44" stroke-linecap="round"/>
+  <path d="M 330 640 A 182 182 0 1 1 694 640" fill="none" stroke="url(#arc)" stroke-width="44" stroke-linecap="round"/>
+
+  <!-- needle -->
+  <g transform="rotate(38 512 560)">
+    <path d="M 500 560 L 512 396 L 524 560 Z" fill="#ffffff"/>
+  </g>
+  <circle cx="512" cy="560" r="34" fill="#ffffff"/>
+  <circle cx="512" cy="560" r="14" fill="#151834"/>
+
+  <!-- tiny tile dots under gauge -->
+  <rect x="436" y="668" width="40" height="40" rx="11" fill="#ff8a2a"/>
+  <rect x="492" y="668" width="40" height="40" rx="11" fill="#2fb4ff"/>
+  <rect x="548" y="668" width="40" height="40" rx="11" fill="#22e08a"/>
+</svg>

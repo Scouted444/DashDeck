@@ -61,8 +61,13 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
-            Built from ${{ github.sha }}.
+            <p align="center"><img src="https://raw.githubusercontent.com/Scouted444/DashDeck/main/.github/assets/hero.png" width="100%"></p>
 
-            **Install:** download `DashDeck.ipa` below and sideload it with Sideloadly or AltStore.
-            CarPlay Dashboard widgets (Clock, Weather) work on iOS 26+.
+            ### ⬇️ Install
+            Download **`DashDeck.ipa`** below and sideload it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
+
+            - Clock and Weather widgets show on the CarPlay Dashboard on iOS 26+
+            - Spotify: **Settings → Spotify** in the app ([setup guide](https://github.com/Scouted444/DashDeck#-install))
+
+            <sub>Built from ${{ github.sha }}</sub>
           files: DashDeck.ipa

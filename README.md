@@ -1,85 +1,141 @@
-# DashDeck
+<p align="center">
+  <img src=".github/assets/logo.png" width="148" alt="DashDeck logo">
+</p>
 
-A dashboard app for iPhone with CarPlay support. Your home screen is a grid of
-"apps" you can add, remove and rearrange:
+<h1 align="center">DashDeck</h1>
 
-| App | What it does |
+<p align="center">
+  <b>Your car's dashboard, on iPhone &amp; CarPlay.</b><br>
+  A home screen of live tiles — clock, maps, music, Spotify, speed, weather and more — that you arrange however you like.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Scouted444/DashDeck/releases/latest"><img src="https://img.shields.io/github/v/release/Scouted444/DashDeck?style=for-the-badge&color=6b5cff&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Scouted444/DashDeck/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Scouted444/DashDeck/build.yml?style=for-the-badge&label=build" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/iOS-17%2B-111?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 17+">
+  <img src="https://img.shields.io/badge/SwiftUI-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="SwiftUI">
+  <img src="https://img.shields.io/badge/CarPlay-ready-22e08a?style=for-the-badge&logo=apple&logoColor=white" alt="CarPlay">
+  <img src="https://img.shields.io/badge/Spotify-1DB954?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Scouted444/DashDeck/releases/latest/download/DashDeck.ipa">
+    <img src="https://img.shields.io/badge/%E2%AC%87%20%20Download%20DashDeck.ipa-22e08a?style=for-the-badge&labelColor=0d1030" height="42" alt="Download DashDeck.ipa">
+  </a>
+</p>
+
+<br>
+
+<p align="center">
+  <img src=".github/assets/hero.png" alt="DashDeck on iPhone and CarPlay" width="100%">
+  <br><sub>Design preview</sub>
+</p>
+
+<br>
+
+## ✦ Nine apps, one dashboard
+
+<p align="center">
+  <img src=".github/assets/apps.png" alt="Clock, Maps, Music, Spotify, Photos, Videos, Speed, Weather, Compass" width="100%">
+</p>
+
+| | App | What it does |
+|:--:|---|---|
+| 🕰️ | **Clock** | Big digital + analog clock, 12 or 24-hour |
+| 🗺️ | **Maps** | Live map with traffic, place search, driving route + ETA, one tap to Apple Maps turn-by-turn |
+| 🎵 | **Music** | Your Apple Music library — playlists, every song, search, shuffle |
+| 🟢 | **Spotify** | Now playing + controls, playlists, liked songs, choose which device plays |
+| 🖼️ | **Photos** | Live slideshow tile and a full photo browser |
+| 🎬 | **Videos** | Watch videos from Photos or imported from the Files app |
+| 🏁 | **Speed** | GPS speedometer gauge, max speed, trip distance, altitude |
+| ⛅ | **Weather** | Current conditions, high/low and the next few hours — no API key needed |
+| 🧭 | **Compass** | Live heading and direction |
+
+## ✦ Every tile, three sizes
+
+<p align="center">
+  <img src=".github/assets/sizes.png" alt="Small, Wide and Large tile sizes" width="100%">
+</p>
+
+Each app comes in **Small**, **Wide** and **Large**, and shows more as it grows — Large Clock goes analog, Large Speed becomes a full gauge, Large Weather adds an hourly forecast. Tiles pack together like iOS widgets.
+
+- **Long-press** a tile → change its size or remove it
+- **⋯ → Edit Home Screen** → drag to reorder, resize from the corner, remove with the minus
+- **＋** → the app picker, with a live preview of each app at every size
+
+Mounted on the dash? DashDeck works in landscape, and **Settings → Keep Screen On** stops the phone from locking.
+
+## ✦ CarPlay
+
+| | |
 |---|---|
-| Clock | Big digital + analog clock, 12/24h |
-| Maps | Live map with traffic, search places, driving route + ETA, hand off to Apple Maps for turn-by-turn |
-| Music | Your Apple Music library: playlists, all songs, search, shuffle, controls |
-| Spotify | Now playing + controls, playlists, liked songs, pick which device plays |
-| Photos | Slideshow tile + full photo grid and viewer |
-| Videos | Videos from Photos, plus videos imported from the Files app |
-| Speed | GPS speedometer gauge, max speed, trip distance, altitude |
-| Weather | Current conditions + high/low where you are (Open-Meteo, no API key) |
-| Compass | Heading and direction |
+| **Dash tab** | Now playing (Apple Music or Spotify), time, speed + trip, weather, heading — refreshing live |
+| **Music tab** | Apple Music playlists and songs, straight into the CarPlay Now Playing screen |
+| **Spotify tab** | Play / pause, skip, shuffle liked songs, start any playlist |
+| **Dashboard widgets** | Clock and Weather widgets on the CarPlay Dashboard (iOS 26+) — swipe left on the Dashboard to add them |
 
-**Tile sizes:** every app comes in **Small** (1×1), **Wide** (2×1) and **Large** (2×2),
-and each size shows more (e.g. Large Clock is analog, Large Speed is a gauge,
-Large Weather shows the next few hours).
+> [!NOTE]
+> The CarPlay **app** needs Apple's `carplay-audio` entitlement. It works right away in Xcode's CarPlay simulator, but sideloaded builds (Sideloadly, AltStore) can't carry it, so in a real car you'll get the **widgets** but not the app tabs. Photos and videos stay on the phone — Apple doesn't let apps show them on the car screen.
 
-**Editing the home screen:** long-press a tile to change its size or remove it,
-or tap **⋯ → Edit Home Screen**. While editing, drag tiles to reorder, use the
-corner arrows to resize, and the minus to remove. **+** opens the app picker,
-where you can preview any app at each size before adding it.
+## ✦ Install
 
-Mounted on the dash? It works in landscape, and **Settings → Keep screen on**
-stops the phone from locking.
+1. Download **[DashDeck.ipa](https://github.com/Scouted444/DashDeck/releases/latest/download/DashDeck.ipa)** from the latest release.
+2. Sideload it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
+3. Open DashDeck and allow Location (map, speed, weather), Music and Photos when asked.
 
-## Spotify
+Every push to `main` builds a fresh release automatically.
 
-DashDeck talks to Spotify through its Web API (playback control needs **Spotify Premium**):
+<details>
+<summary><b>🟢 Set up Spotify</b></summary>
+<br>
+
+DashDeck talks to Spotify through its Web API. Controlling playback needs **Spotify Premium**.
 
 1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and create an app.
 2. Add the redirect URI `dashdeck://spotify-callback` and tick **Web API**.
-3. Copy the **Client ID**, then in DashDeck go to **Settings → Spotify**, paste it and tap **Connect**.
+3. Copy the **Client ID**, open DashDeck → **Settings → Spotify**, paste it and tap **Connect**.
 
-Optional: save it as a repository secret named `SPOTIFY_CLIENT_ID` and every
-release will have it built in, so you only need to tap Connect.
+**Tip:** save the Client ID as a repository secret named `SPOTIFY_CLIENT_ID` and every release will have it built in, so you only need to tap Connect.
 
-Spotify limits personal developer apps to 5 users. If nothing plays, open the
-Spotify app once so it shows up as a device (or pick one with the speaker button).
+Spotify limits personal developer apps to 5 users. If nothing plays, open the Spotify app once so it shows up as a device, or pick one with the speaker button.
+</details>
 
-## CarPlay
-
-DashDeck shows up in CarPlay two ways:
-
-1. **CarPlay app** (`CarPlay/CarPlaySceneDelegate.swift`) with three tabs:
-   - **Dash** – now playing, time/date, speed + trip, weather, heading (refreshes live)
-   - **Music** – Apple Music playlists and songs, opens the CarPlay Now Playing screen
-   - **Spotify** – play/pause, skip, shuffle liked songs, play your playlists
-2. **CarPlay Dashboard widgets** (iOS 26+) – **Clock** and **Weather**. On the
-   car screen, swipe left on the CarPlay Dashboard and add them.
-
-Apple only lets apps use its own CarPlay templates (lists, grids, now playing),
-so Photos, Videos and the custom-drawn screens stay on the phone.
-
-### The entitlement catch
-
-The CarPlay app needs Apple's `com.apple.developer.carplay-audio` entitlement.
-- **Xcode Simulator:** works as-is. Run the app, then in the Simulator menu choose
-  I/O → External Displays → CarPlay.
-- **Real car:** Apple has to grant the entitlement to your developer account
-  (request at developer.apple.com/contact/carplay). Free sideloading
-  (AltStore, Sideloadly) strips it, so the CarPlay *app* won't appear — but the
-  **widgets work in the car without it** (iOS 26+).
-
-## Building
+<details>
+<summary><b>🛠️ Build it yourself</b></summary>
+<br>
 
 The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-**With a Mac:**
 ```sh
 brew install xcodegen
 xcodegen generate
 open DashDeck.xcodeproj
 ```
-Pick your Apple ID team under Signing & Capabilities for both targets, then run.
 
-**Without a Mac:** grab `DashDeck.ipa` from the latest
-[Release](../../releases/latest) and install it with Sideloadly or AltStore.
-Every push to `main` builds a new unsigned IPA and publishes it as a release
-(`.github/workflows/build.yml`).
+Pick your team under **Signing & Capabilities** for both targets, then run. To try CarPlay, run in the Simulator and choose **I/O → External Displays → CarPlay**.
 
-Requires iOS 17+. CarPlay widgets require iOS 26+.
+No Mac? Push to GitHub — `.github/workflows/build.yml` builds an unsigned IPA and publishes it as a release.
+</details>
+
+<details>
+<summary><b>📁 Project layout</b></summary>
+<br>
+
+```
+DashDeck/
+├─ Apps/             Clock, Maps, Music, Spotify, Photos, Videos, Speed, Weather, Compass
+├─ CarPlay/          CarPlay scene (Dash, Music, Spotify tabs)
+├─ Services/         Location, weather, Apple Music, Spotify, photo library
+├─ Views/            Home grid, tile container, app picker, settings
+DashDeckWidgets/     Clock + Weather widgets (Home Screen & CarPlay Dashboard)
+Shared/              Code shared by the app and widgets
+Config/              Info.plists and entitlements
+project.yml          XcodeGen project definition
+```
+</details>
+
+<br>
+
+<p align="center">
+  <sub>Built with SwiftUI · Weather by <a href="https://open-meteo.com">Open-Meteo</a> · Not affiliated with Apple or Spotify</sub>
+</p>
