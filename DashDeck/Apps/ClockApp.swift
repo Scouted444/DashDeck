@@ -88,14 +88,16 @@ struct ClockFullView: View {
 
 struct AnalogClock: View {
     let date: Date
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink: Color = scheme == .dark ? .white : .black
         Canvas { ctx, size in
             let r = min(size.width, size.height) / 2
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
 
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
-                     with: .color(.white.opacity(0.06)))
+                     with: .color(ink.opacity(0.06)))
 
             for i in 0..<60 {
                 let a = Double(i) / 60 * 2 * .pi
@@ -103,7 +105,7 @@ struct AnalogClock: View {
                 var p = Path()
                 p.move(to: point(c, a, r * (major ? 0.84 : 0.92)))
                 p.addLine(to: point(c, a, r * 0.97))
-                ctx.stroke(p, with: .color(.white.opacity(major ? 0.9 : 0.3)), lineWidth: major ? 3 : 1)
+                ctx.stroke(p, with: .color(ink.opacity(major ? 0.9 : 0.3)), lineWidth: major ? 3 : 1)
             }
 
             let comps = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
@@ -112,8 +114,8 @@ struct AnalogClock: View {
             let h = Double((comps.hour ?? 0) % 12) + m / 60
 
             let hands: [(Double, Double, Double, Color)] = [
-                (h / 12, 0.5, 7, .white),
-                (m / 60, 0.75, 4.5, .white),
+                (h / 12, 0.5, 7, ink),
+                (m / 60, 0.75, 4.5, ink),
                 (s / 60, 0.86, 1.8, .orange)
             ]
             for (frac, len, width, color) in hands {

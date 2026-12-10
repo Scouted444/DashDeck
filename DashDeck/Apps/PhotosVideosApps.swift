@@ -14,7 +14,7 @@ struct AssetImage: View {
 
     var body: some View {
         Rectangle()
-            .fill(Color.white.opacity(0.06))
+            .fill(Color.primary.opacity(0.06))
             .overlay {
                 if let image {
                     Image(uiImage: image)
@@ -272,7 +272,7 @@ struct VideosFullView: View {
                                 Image(systemName: "play.fill")
                             }
                             .padding()
-                            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
                         .contextMenu {

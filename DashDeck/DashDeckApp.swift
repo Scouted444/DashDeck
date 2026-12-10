@@ -13,7 +13,7 @@ struct DashDeckApp: App {
     var body: some Scene {
         WindowGroup {
             HomeView()
-                .preferredColorScheme(.dark)
+                .themed()
                 .onAppear { UIApplication.shared.isIdleTimerDisabled = keepAwake }
                 .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         }

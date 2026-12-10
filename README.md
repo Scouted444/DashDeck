@@ -65,6 +65,14 @@ Each app comes in **Small**, **Wide** and **Large**, and shows more as it grows 
 
 Mounted on the dash? DashDeck works in landscape, and **Settings → Keep Screen On** stops the phone from locking.
 
+## ✦ Themes
+
+<p align="center">
+  <img src=".github/assets/themes.png" alt="Midnight, OLED Black, Aurora, Sunset, Ocean, Forest, Neon, Glass and Daylight themes" width="100%">
+</p>
+
+Nine looks — **Midnight, OLED Black, Aurora, Sunset, Ocean, Forest, Neon, Glass** and the light **Daylight** theme. Switch from **⋯ → Theme** or **Settings → Theme**. The widgets follow your theme too.
+
 ## ✦ CarPlay
 
 | | |
@@ -72,10 +80,13 @@ Mounted on the dash? DashDeck works in landscape, and **Settings → Keep Screen
 | **Dash tab** | Now playing (Apple Music or Spotify), time, speed + trip, weather, heading — refreshing live |
 | **Music tab** | Apple Music playlists and songs, straight into the CarPlay Now Playing screen |
 | **Spotify tab** | Play / pause, skip, shuffle liked songs, start any playlist |
-| **Dashboard widgets** | Clock and Weather widgets on the CarPlay Dashboard (iOS 26+) — swipe left on the Dashboard to add them |
+| **🟢 Spotify widget** | Album art, song and artist, with **play / pause and skip buttons** that work on touchscreen cars — no Apple approval needed |
+| **Clock & Weather widgets** | Big, glanceable widgets for the CarPlay Dashboard |
+
+Widgets need iOS 26+. Add them in **iPhone Settings → General → CarPlay → your car**, or swipe on the CarPlay Dashboard.
 
 > [!NOTE]
-> The CarPlay **app** needs Apple's `carplay-audio` entitlement. It works right away in Xcode's CarPlay simulator, but sideloaded builds (Sideloadly, AltStore) can't carry it, so in a real car you'll get the **widgets** but not the app tabs. Photos and videos stay on the phone — Apple doesn't let apps show them on the car screen.
+> The **Dash / Music / Spotify tabs** need Apple's `carplay-audio` entitlement. They work right away in Xcode's CarPlay simulator, but sideloaded builds (Sideloadly, AltStore) can't carry it — so in a real car, use the **widgets** (including the Spotify one with working buttons). Photos and videos stay on the phone — Apple doesn't let apps show them on the car screen.
 
 ## ✦ Install
 

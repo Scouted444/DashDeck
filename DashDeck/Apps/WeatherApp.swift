@@ -28,7 +28,7 @@ struct WeatherTile: View {
                             HourStrip(hours: Array(hours.prefix(5)), useF: useF)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
                         }
                     }
                 }
@@ -111,7 +111,7 @@ struct WeatherFullView: View {
                 if let hours = w.hourly, !hours.isEmpty {
                     HourStrip(hours: hours, useF: useF)
                         .padding()
-                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
+                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
                 }
                 Text("Updated \(w.fetched.formatted(date: .omitted, time: .shortened))")
                     .font(.footnote)

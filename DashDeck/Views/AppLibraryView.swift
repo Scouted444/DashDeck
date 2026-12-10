@@ -30,7 +30,7 @@ struct AppLibraryView: View {
                     .presentationBackground(.ultraThinMaterial)
             }
         }
-        .preferredColorScheme(.dark)
+        .themed()
     }
 }
 
@@ -51,9 +51,9 @@ private struct AppCard: View {
                     Spacer()
                     Image(systemName: installed ? "checkmark.circle.fill" : "plus.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(installed ? .green : .white.opacity(0.5))
+                        .foregroundStyle(installed ? Color.green : Color.secondary)
                 }
-                Text(kind.title).font(.headline).foregroundStyle(.white)
+                Text(kind.title).font(.headline).foregroundStyle(.primary)
                 Text(kind.blurb)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -64,9 +64,9 @@ private struct AppCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color(white: 0.11))
+                    .fill(ThemeStore.shared.current.tile)
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .strokeBorder(installed ? kind.tint.opacity(0.5) : .white.opacity(0.06), lineWidth: 1))
+                        .strokeBorder(installed ? kind.tint.opacity(0.5) : ThemeStore.shared.current.tileStroke, lineWidth: 1))
             )
         }
         .buttonStyle(.plain)
@@ -129,6 +129,6 @@ private struct AppDetailSheet: View {
         }
         .padding(20)
         .onAppear { size = store.size(of: kind) ?? kind.defaultSize }
-        .preferredColorScheme(.dark)
+        .themed()
     }
 }

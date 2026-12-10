@@ -4,6 +4,7 @@ import CryptoKit
 import AuthenticationServices
 import SwiftUI
 import Observation
+import WidgetKit
 
 /// Spotify through the Web API (no SDK needed).
 ///
@@ -60,7 +61,14 @@ final class SpotifyService {
         var isActive: Bool
     }
 
-    var isConnected = Keychain.get("spotify.refresh") != nil
+    var isConnected: Bool = {
+        // One-time move of a token saved by older builds into the shared store (for widgets).
+        if let old = Keychain.get("spotify.refresh"), SpotifyAuth.refreshToken == nil {
+            SpotifyAuth.refreshToken = old
+            Keychain.set(nil, for: "spotify.refresh")
+        }
+        return SpotifyAuth.isConnected
+    }()
     var nowPlaying: NowPlaying?
     var artImage: UIImage?
     var playlists: [Playlist] = []
@@ -71,11 +79,7 @@ final class SpotifyService {
 
     /// Client ID: Settings value first, otherwise the one baked into Info.plist.
     var clientID: String {
-        get {
-            if let s = SharedStore.defaults.string(forKey: "spotifyClientID"), !s.isEmpty { return s }
-            let baked = (Bundle.main.object(forInfoDictionaryKey: "SpotifyClientID") as? String) ?? ""
-            return baked.hasPrefix("$(") ? "" : baked
-        }
+        get { SpotifyAuth.clientID }
         set {
             SharedStore.defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "spotifyClientID")
             clientIDVersion += 1
@@ -86,8 +90,6 @@ final class SpotifyService {
 
     // MARK: Private
 
-    @ObservationIgnored private var accessToken: String?
-    @ObservationIgnored private var tokenExpiry = Date.distantPast
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var lastArtURL: URL?
 
@@ -126,13 +128,15 @@ final class SpotifyService {
                 errorMessage = "Spotify sign-in failed."
                 return
             }
-            try await requestToken([
+            let t = try await SpotifyAuth.tokenRequest([
                 "grant_type": "authorization_code",
                 "code": code,
                 "redirect_uri": Self.redirectURI,
                 "client_id": clientID,
                 "code_verifier": verifier
             ])
+            SpotifyAuth.store(access: t.access_token, expiresIn: t.expires_in, refresh: t.refresh_token)
+            WidgetCenter.shared.reloadTimelines(ofKind: "DashDeckSpotify")
             isConnected = true
             start()
             await loadLibrary()
@@ -147,9 +151,9 @@ final class SpotifyService {
     func disconnect() {
         pollTask?.cancel()
         pollTask = nil
-        Keychain.set(nil, for: "spotify.refresh")
-        accessToken = nil
+        SpotifyAuth.signOut()
         isConnected = false
+        WidgetCenter.shared.reloadTimelines(ofKind: "DashDeckSpotify")
         nowPlaying = nil
         artImage = nil
         playlists = []
@@ -183,9 +187,11 @@ final class SpotifyService {
             guard let item = p.item else { nowPlaying = nil; return }
             let art = (item.album?.images ?? item.images ?? []).first.flatMap { URL(string: $0.url) }
             let artist = item.artists?.map(\.name).joined(separator: ", ") ?? item.show?.name ?? ""
+            let changed = nowPlaying?.uri != item.uri || nowPlaying?.isPlaying != p.is_playing
             nowPlaying = NowPlaying(title: item.name, artist: artist, uri: item.uri, artURL: art,
                                     isPlaying: p.is_playing, progressMs: p.progress_ms ?? 0,
                                     durationMs: item.duration_ms ?? 0, deviceName: p.device?.name, fetchedAt: Date())
+            if changed { WidgetCenter.shared.reloadTimelines(ofKind: "DashDeckSpotify") }
             if art != lastArtURL {
                 lastArtURL = art
                 artImage = await Self.downloadImage(art)
@@ -320,7 +326,13 @@ final class SpotifyService {
 
     private func api(_ method: String, _ path: String, query: [URLQueryItem] = [],
                      body: [String: Any]? = nil) async throws -> (Data, Int) {
-        let token = try await validToken()
+        let token: String
+        do {
+            token = try await SpotifyAuth.accessToken()
+        } catch SpotifyAuth.AuthError.rejected {
+            await MainActor.run { self.disconnect(); self.errorMessage = "Spotify signed out. Connect again in Settings." }
+            throw URLError(.userAuthenticationRequired)
+        }
         var comps = URLComponents(string: "https://api.spotify.com/v1" + path)!
         if !query.isEmpty { comps.queryItems = query }
         var req = URLRequest(url: comps.url!)
@@ -334,40 +346,8 @@ final class SpotifyService {
         }
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 401 { accessToken = nil }
+        if code == 401 { SpotifyAuth.invalidateAccess() }
         return (data, code)
-    }
-
-    private func validToken() async throws -> String {
-        if let t = accessToken, Date() < tokenExpiry { return t }
-        guard let refresh = Keychain.get("spotify.refresh") else { throw URLError(.userAuthenticationRequired) }
-        try await requestToken(["grant_type": "refresh_token", "refresh_token": refresh, "client_id": clientID])
-        guard let t = accessToken else { throw URLError(.userAuthenticationRequired) }
-        return t
-    }
-
-    private func requestToken(_ form: [String: String]) async throws {
-        var req = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
-        req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        var comps = URLComponents()
-        comps.queryItems = form.map { URLQueryItem(name: $0.key, value: $0.value) }
-        req.httpBody = comps.percentEncodedQuery?
-            .replacingOccurrences(of: "+", with: "%2B")
-            .data(using: .utf8)
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 400 || code == 401 {
-            // Refresh token revoked or expired: sign out.
-            if form["grant_type"] == "refresh_token" {
-                await MainActor.run { self.disconnect(); self.errorMessage = "Spotify signed out. Connect again in Settings." }
-            }
-            throw URLError(.userAuthenticationRequired)
-        }
-        let t = try JSONDecoder().decode(TokenDTO.self, from: data)
-        accessToken = t.access_token
-        tokenExpiry = Date().addingTimeInterval(TimeInterval(t.expires_in - 60))
-        if let r = t.refresh_token { Keychain.set(r, for: "spotify.refresh") }
     }
 
     // MARK: Helpers
@@ -396,12 +376,6 @@ final class SpotifyService {
 }
 
 // MARK: - API shapes
-
-private struct TokenDTO: Decodable {
-    let access_token: String
-    let expires_in: Int
-    let refresh_token: String?
-}
 
 private struct ImageDTO: Decodable { let url: String }
 private struct NameDTO: Decodable { let name: String }

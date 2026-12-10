@@ -45,6 +45,13 @@ struct HomeView: View {
                             Button { withAnimation(.snappy) { editing = true } } label: {
                                 Label("Edit Home Screen", systemImage: "square.grid.2x2")
                             }
+                            Menu {
+                                ForEach(Theme.all) { t in
+                                    Button { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } } label: {
+                                        Label(t.name, systemImage: ThemeStore.shared.current.id == t.id ? "checkmark" : "circle.fill")
+                                    }
+                                }
+                            } label: { Label("Theme", systemImage: "paintpalette") }
                             Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                         } label: { Image(systemName: "ellipsis") }
                     }
@@ -153,7 +160,7 @@ private struct HeaderView: View {
                     .font(.title3)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(.white.opacity(0.08), in: Capsule())
+                    .background(Color.primary.opacity(0.08), in: Capsule())
                 }
             }
         }
@@ -170,14 +177,26 @@ private struct HeaderView: View {
 }
 
 struct DashBackground: View {
+    private let themes = ThemeStore.shared
     var body: some View {
-        ZStack {
-            Color(red: 0.03, green: 0.03, blue: 0.05)
-            RadialGradient(colors: [Color(red: 0.13, green: 0.15, blue: 0.28).opacity(0.7), .clear],
-                           center: .topLeading, startRadius: 0, endRadius: 600)
-        }
-        .ignoresSafeArea()
+        themes.current.background
+            .ignoresSafeArea()
+            .animation(.easeInOut(duration: 0.4), value: themes.current.id)
     }
+}
+
+/// Applies the selected theme's light/dark mode and accent color.
+struct ThemedModifier: ViewModifier {
+    private let themes = ThemeStore.shared
+    func body(content: Content) -> some View {
+        content
+            .preferredColorScheme(themes.current.scheme)
+            .tint(themes.current.accent)
+    }
+}
+
+extension View {
+    func themed() -> some View { modifier(ThemedModifier()) }
 }
 
 /// Full-screen wrapper an app opens in.
@@ -199,7 +218,7 @@ struct AppHost: View {
                     }
                 }
         }
-        .preferredColorScheme(.dark)
+        .themed()
     }
 }
 

@@ -72,7 +72,7 @@ struct SpeedGauge: View {
             ZStack {
                 Circle()
                     .trim(from: 0.125, to: 0.875)
-                    .stroke(.white.opacity(0.1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .stroke(Color.primary.opacity(0.1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(90))
                 Circle()
                     .trim(from: 0.125, to: 0.125 + 0.75 * min(max(speed, 0) / maxValue, 1))
@@ -140,7 +140,7 @@ struct SpeedFullView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -187,10 +187,10 @@ struct CompassDial: View {
             let d = min(geo.size.width, geo.size.height)
             let r = d / 2
             ZStack {
-                Circle().fill(.white.opacity(0.06))
+                Circle().fill(Color.primary.opacity(0.06))
                 ForEach(0..<72, id: \.self) { i in
                     Rectangle()
-                        .fill(.white.opacity(i % 6 == 0 ? 0.9 : 0.3))
+                        .fill(Color.primary.opacity(i % 6 == 0 ? 0.9 : 0.3))
                         .frame(width: i % 6 == 0 ? 2.5 : 1.2, height: i % 6 == 0 ? r * 0.12 : r * 0.07)
                         .offset(y: -r * 0.92)
                         .rotationEffect(.degrees(Double(i) * 5))
@@ -198,7 +198,7 @@ struct CompassDial: View {
                 ForEach(Array(["N", "E", "S", "W"].enumerated()), id: \.offset) { idx, letter in
                     Text(letter)
                         .font(.system(size: r * 0.18, weight: .bold))
-                        .foregroundStyle(letter == "N" ? .red : .white)
+                        .foregroundStyle(letter == "N" ? Color.red : Color.primary)
                         .rotationEffect(.degrees(heading - Double(idx) * 90)) // keep upright
                         .offset(y: -r * 0.66)
                         .rotationEffect(.degrees(Double(idx) * 90))

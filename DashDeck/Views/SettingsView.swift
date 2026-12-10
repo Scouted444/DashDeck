@@ -23,6 +23,15 @@ struct SettingsView: View {
                     }
                 }
 
+                Section {
+                    NavigationLink {
+                        ThemePickerView()
+                    } label: {
+                        SettingsRow(symbol: "paintpalette.fill", color: .purple,
+                                    title: "Theme", value: ThemeStore.shared.current.name)
+                    }
+                }
+
                 Section("Units") {
                     Picker(selection: $useMPH) {
                         Text("mph").tag(true)
@@ -51,8 +60,8 @@ struct SettingsView: View {
                 }
 
                 Section("CarPlay") {
-                    Text("**Dash, Music and Spotify** tabs appear in CarPlay when DashDeck has Apple's CarPlay audio entitlement.")
-                    Text("**Clock and Weather widgets** work on any car with iOS 26+: on the CarPlay Dashboard, swipe left and add them.")
+                    Text("**Widgets** work in any car with iOS 26+ — Clock, Weather and **Spotify** (with play/pause and skip on touchscreen cars). Add them in iPhone Settings → General → CarPlay → your car, or swipe on the CarPlay Dashboard.")
+                    Text("**Dash, Music and Spotify tabs** appear in CarPlay when DashDeck has Apple's CarPlay audio entitlement (not available to sideloaded builds).")
                     Text("Photos and videos stay on the phone — Apple doesn't let apps show them on the car screen.")
                         .foregroundStyle(.secondary)
                 }
@@ -63,7 +72,7 @@ struct SettingsView: View {
             .onChange(of: useFahrenheit) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
             .onChange(of: use24h) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
         }
-        .preferredColorScheme(.dark)
+        .themed()
     }
 }
 

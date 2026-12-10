@@ -223,7 +223,7 @@ struct RemoteArt: View {
                 img.resizable().scaledToFill()
             } else {
                 ZStack {
-                    Color(white: 0.18)
+                    Color.primary.opacity(0.1)
                     Image(systemName: symbol).foregroundStyle(spotifyGreen)
                 }
             }
@@ -276,7 +276,7 @@ struct SpotifySetupView: View {
                     .autocorrectionDisabled()
                     .font(.body.monospaced())
                     .padding(12)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                     .onSubmit { spotify.clientID = clientIDField }
 
                 Button {
@@ -315,7 +315,7 @@ struct SpotifySetupView: View {
             Text("\(n)")
                 .font(.caption.bold())
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(.white.opacity(0.12)))
+                .background(Circle().fill(Color.primary.opacity(0.12)))
             Text(text).foregroundStyle(.secondary)
         }
     }

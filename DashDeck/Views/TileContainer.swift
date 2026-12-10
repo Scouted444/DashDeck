@@ -7,13 +7,14 @@ struct TileContainer: View {
 
     @State private var wiggle = false
     private let store = DashboardStore.shared
+    private let themes = ThemeStore.shared
     private let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(shape.fill(Color(white: 0.11)))
-            .overlay(shape.strokeBorder(.white.opacity(0.06), lineWidth: 1))
+            .background { tileBackground }
+            .overlay(shape.strokeBorder(themes.current.tileStroke, lineWidth: 1))
             .clipShape(shape)
             .contentShape(shape)
             .overlay(alignment: .topLeading) { if editing { removeButton } }
@@ -29,6 +30,7 @@ struct TileContainer: View {
             tile.kind.tile(tile.size)
                 .overlay(alignment: .topLeading) {
                     label
+                        .environment(\.colorScheme, .dark)
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(.black.opacity(0.45), in: Capsule())
                         .padding(10)
@@ -43,10 +45,18 @@ struct TileContainer: View {
         }
     }
 
+    @ViewBuilder private var tileBackground: some View {
+        if themes.current.glass {
+            shape.fill(.ultraThinMaterial)
+        } else {
+            shape.fill(themes.current.tile)
+        }
+    }
+
     private var label: some View {
         HStack(spacing: 5) {
             Image(systemName: tile.kind.symbol).foregroundStyle(tile.kind.tint)
-            Text(tile.kind.title).foregroundStyle(.white.opacity(0.7))
+            Text(tile.kind.title).foregroundStyle(.secondary)
         }
         .font(.caption.weight(.semibold))
     }

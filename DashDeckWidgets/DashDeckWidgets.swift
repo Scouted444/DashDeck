@@ -8,12 +8,10 @@ struct DashDeckWidgetBundle: WidgetBundle {
     var body: some Widget {
         ClockWidget()
         WeatherWidget()
+        SpotifyWidget()
     }
 }
 
-private let widgetBackground = LinearGradient(
-    colors: [Color(red: 0.10, green: 0.11, blue: 0.18), Color(red: 0.03, green: 0.03, blue: 0.06)],
-    startPoint: .top, endPoint: .bottom)
 
 // MARK: - Clock
 
@@ -43,7 +41,7 @@ struct ClockWidgetView: View {
     var body: some View {
         let use24h = SharedStore.use24h
         VStack(alignment: .leading, spacing: 2) {
-            Image(systemName: "clock.fill").foregroundStyle(.orange)
+            Image(systemName: "clock.fill").foregroundStyle(ThemeStore.saved.accent)
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(Fmt.time(entry.date, use24h: use24h, seconds: false))
@@ -62,8 +60,9 @@ struct ClockWidgetView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.white)
-        .containerBackground(for: .widget) { widgetBackground }
+        .foregroundStyle(.primary)
+        .environment(\.colorScheme, ThemeStore.saved.scheme)
+        .containerBackground(for: .widget) { ThemeStore.saved.background }
         .widgetURL(URL(string: "dashdeck://clock"))
     }
 }
@@ -138,8 +137,9 @@ struct WeatherWidgetView: View {
                 }
             }
         }
-        .foregroundStyle(.white)
-        .containerBackground(for: .widget) { widgetBackground }
+        .foregroundStyle(.primary)
+        .environment(\.colorScheme, ThemeStore.saved.scheme)
+        .containerBackground(for: .widget) { ThemeStore.saved.background }
         .widgetURL(URL(string: "dashdeck://weather"))
     }
 }

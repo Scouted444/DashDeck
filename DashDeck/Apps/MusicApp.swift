@@ -76,7 +76,7 @@ struct NowPlayingTileLayout: View {
         Button(action: onToggle) {
             Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
                 .font(font)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
