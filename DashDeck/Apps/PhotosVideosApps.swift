@@ -52,6 +52,7 @@ private struct AccessPrompt: View {
 // MARK: - Photos
 
 struct PhotosTile: View {
+    var size: TileSize = .small
     private let lib = PhotoLibrary.shared
 
     var body: some View {
@@ -60,12 +61,11 @@ struct PhotosTile: View {
                 TimelineView(.periodic(from: .now, by: 6)) { ctx in
                     let pool = min(lib.photos.count, 60)
                     let i = Int(ctx.date.timeIntervalSince1970 / 6) % pool
-                    AssetImage(asset: lib.photos[i], targetSize: CGSize(width: 500, height: 500))
+                    AssetImage(asset: lib.photos[i], targetSize: size == .small ? CGSize(width: 500, height: 500) : CGSize(width: 1000, height: 1000))
                         .id(lib.photos[i].localIdentifier)
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.8), value: i)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "photo.stack").font(.largeTitle).foregroundStyle(.yellow)
@@ -185,19 +185,36 @@ enum VideoSource: Identifiable {
 }
 
 struct VideosTile: View {
+    var size: TileSize = .small
     private let lib = PhotoLibrary.shared
+
+    private var count: Int {
+        switch size {
+        case .small: return 1
+        case .wide: return 2
+        case .large: return 4
+        }
+    }
 
     var body: some View {
         Group {
-            if let first = lib.videos.first {
-                AssetImage(asset: first, targetSize: CGSize(width: 500, height: 500))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay {
-                        Image(systemName: "play.circle.fill")
-                            .font(.system(size: 40))
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .black.opacity(0.4))
+            if !lib.videos.isEmpty {
+                let vids = Array(lib.videos.prefix(count))
+                VStack(spacing: 2) {
+                    ForEach(Array(stride(from: 0, to: vids.count, by: 2)), id: \.self) { row in
+                        HStack(spacing: 2) {
+                            ForEach(vids[row..<min(row + 2, vids.count)], id: \.localIdentifier) { v in
+                                AssetImage(asset: v, targetSize: CGSize(width: 600, height: 600))
+                            }
+                        }
                     }
+                }
+                .overlay {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 40))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.4))
+                }
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "film.stack").font(.largeTitle).foregroundStyle(.blue)

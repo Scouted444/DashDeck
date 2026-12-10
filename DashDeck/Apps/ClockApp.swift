@@ -1,27 +1,48 @@
 import SwiftUI
 
 struct ClockTile: View {
+    var size: TileSize = .small
     @AppStorage("use24h", store: SharedStore.defaults) private var use24h = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            VStack(alignment: .leading, spacing: 2) {
-                Spacer(minLength: 0)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(Fmt.time(ctx.date, use24h: use24h, seconds: false))
-                        .font(.system(size: 50, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
-                    if !use24h {
-                        Text(Fmt.amPM(ctx.date)).font(.headline).foregroundStyle(.secondary)
-                    }
+            switch size {
+            case .small:
+                digital(ctx.date, fontSize: 42)
+            case .wide:
+                HStack(alignment: .bottom) {
+                    digital(ctx.date, fontSize: 56)
+                    Spacer(minLength: 8)
+                    AnalogClock(date: ctx.date).frame(width: 84, height: 84)
                 }
-                Text(ctx.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            case .large:
+                VStack(spacing: 10) {
+                    AnalogClock(date: ctx.date)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    digital(ctx.date, fontSize: 40)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func digital(_ d: Date, fontSize: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(Fmt.time(d, use24h: use24h, seconds: false))
+                    .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                if !use24h {
+                    Text(Fmt.amPM(d)).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                }
+            }
+            Text(d, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
     }
 }

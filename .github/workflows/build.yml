@@ -24,6 +24,8 @@ jobs:
           xcodegen generate
 
       - name: Build (unsigned, for sideloading)
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: |
           xcodebuild \
             -project DashDeck.xcodeproj \
@@ -33,6 +35,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SPOTIFY_CLIENT_ID="$SPOTIFY_CLIENT_ID" \
             build
 
       - name: Package IPA

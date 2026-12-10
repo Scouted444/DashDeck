@@ -9,40 +9,48 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var opened: DashAppKind?
 
-    private let columns = [GridItem(.adaptive(minimum: 160, maximum: 280), spacing: 14)]
-
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    HeaderView()
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        HeaderView()
 
-                    LazyVGrid(columns: columns, spacing: 14) {
-                        ForEach(store.installed) { kind in
-                            TileContainer(kind: kind, editing: editing) {
-                                withAnimation(.spring) { store.remove(kind) }
+                        if store.tiles.isEmpty {
+                            emptyState
+                        } else {
+                            DashGrid(columns: geo.size.width > 700 ? 4 : 2, spacing: 12) {
+                                ForEach(store.tiles) { tile in
+                                    TileContainer(tile: tile, editing: editing)
+                                        .tileSize(tile.size)
+                                        .onTapGesture { if !editing { opened = tile.kind } }
+                                        .modifier(TileInteractions(tile: tile, editing: editing, store: store,
+                                                                   startEditing: { withAnimation(.snappy) { editing = true } }))
+                                }
                             }
-                            .onTapGesture { if !editing { opened = kind } }
-                            .modifier(ReorderOrMenu(kind: kind, editing: editing, store: store,
-                                                    startEditing: { withAnimation { editing = true } }))
+                            .animation(.spring(duration: 0.35), value: store.tiles)
                         }
-
-                        AddTile { showLibrary = true }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, editing ? 110 : 30)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 30)
+                .scrollIndicators(.hidden)
             }
             .background(DashBackground())
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(editing ? "Done" : "Edit") { withAnimation { editing.toggle() } }
-                        .fontWeight(.semibold)
+                if !editing {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button { showLibrary = true } label: { Image(systemName: "plus") }
+                        Menu {
+                            Button { withAnimation(.snappy) { editing = true } } label: {
+                                Label("Edit Home Screen", systemImage: "square.grid.2x2")
+                            }
+                            Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                        } label: { Image(systemName: "ellipsis") }
+                    }
                 }
             }
+            .overlay(alignment: .bottom) { if editing { editBar } }
             .sheet(isPresented: $showLibrary) { AppLibraryView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .fullScreenCover(item: $opened) { kind in AppHost(kind: kind) }
@@ -51,13 +59,46 @@ struct HomeView: View {
                 if let k = DashAppKind(rawValue: url.host ?? "") { opened = k }
             }
         }
-        .task { location.start() }
+        .task {
+            location.start()
+            SpotifyService.shared.start()
+        }
+    }
+
+    private var editBar: some View {
+        HStack(spacing: 12) {
+            Button { showLibrary = true } label: {
+                Label("Add App", systemImage: "plus").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            Button { withAnimation(.snappy) { editing = false } } label: {
+                Text("Done").bold().frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .controlSize(.large)
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No apps yet", systemImage: "square.grid.2x2")
+        } description: {
+            Text("Add Clock, Maps, Music, Spotify and more.")
+        } actions: {
+            Button("Add Apps") { showLibrary = true }.buttonStyle(.borderedProminent)
+        }
+        .padding(.top, 60)
     }
 }
 
-/// While editing: drag tiles onto each other to reorder. Otherwise: long-press menu.
-private struct ReorderOrMenu: ViewModifier {
-    let kind: DashAppKind
+/// Editing: drag to reorder. Not editing: long-press menu with sizes.
+private struct TileInteractions: ViewModifier {
+    let tile: DashTile
     let editing: Bool
     let store: DashboardStore
     let startEditing: () -> Void
@@ -66,17 +107,22 @@ private struct ReorderOrMenu: ViewModifier {
     func body(content: Content) -> some View {
         if editing {
             content
-                .draggable(kind.rawValue)
+                .draggable(tile.kind.rawValue)
                 .dropDestination(for: String.self) { items, _ in
                     guard let raw = items.first, let dragged = DashAppKind(rawValue: raw) else { return false }
-                    withAnimation(.spring) { store.move(dragged, to: kind) }
+                    store.move(dragged, to: tile.kind)
                     return true
                 }
         } else {
             content.contextMenu {
+                Picker("Size", selection: Binding(get: { tile.size }, set: { store.setSize(tile.kind, $0) })) {
+                    ForEach(TileSize.allCases) { s in Label(s.label, systemImage: s.symbol).tag(s) }
+                }
+                .pickerStyle(.menu)
                 Button { startEditing() } label: { Label("Edit Home Screen", systemImage: "square.grid.2x2") }
-                Button(role: .destructive) { withAnimation { store.remove(kind) } } label: {
-                    Label("Remove \(kind.title)", systemImage: "minus.circle")
+                Divider()
+                Button(role: .destructive) { store.remove(tile.kind) } label: {
+                    Label("Remove", systemImage: "minus.circle")
                 }
             }
         }
@@ -84,16 +130,32 @@ private struct ReorderOrMenu: ViewModifier {
 }
 
 private struct HeaderView: View {
+    private let weather = WeatherService.shared
+    @AppStorage("useFahrenheit", store: SharedStore.defaults) private var useF = true
+
     var body: some View {
         TimelineView(.everyMinute) { ctx in
-            VStack(alignment: .leading, spacing: 2) {
-                Text(ctx.date, format: .dateTime.weekday(.wide).month(.wide).day())
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                Text(greeting(ctx.date))
-                    .font(.largeTitle.bold())
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ctx.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                    Text(greeting(ctx.date))
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                }
+                Spacer()
+                if let w = weather.current {
+                    HStack(spacing: 6) {
+                        Image(systemName: WeatherAPI.symbol(for: w.code)).symbolRenderingMode(.multicolor)
+                        Text(Units.temp(w.temperatureC, fahrenheit: useF)).fontWeight(.semibold)
+                    }
+                    .font(.title3)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.white.opacity(0.08), in: Capsule())
+                }
             }
-            .padding(.top, 4)
         }
     }
 
@@ -109,31 +171,12 @@ private struct HeaderView: View {
 
 struct DashBackground: View {
     var body: some View {
-        LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.10),
-                                Color(red: 0.02, green: 0.02, blue: 0.04)],
-                       startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea()
-    }
-}
-
-private struct AddTile: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: "plus").font(.system(size: 30, weight: .semibold))
-                Text("Add App").font(.subheadline.weight(.semibold))
-            }
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 180)
-            .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
-                    .foregroundStyle(.white.opacity(0.18))
-            )
+        ZStack {
+            Color(red: 0.03, green: 0.03, blue: 0.05)
+            RadialGradient(colors: [Color(red: 0.13, green: 0.15, blue: 0.28).opacity(0.7), .clear],
+                           center: .topLeading, startRadius: 0, endRadius: 600)
         }
-        .buttonStyle(.plain)
+        .ignoresSafeArea()
     }
 }
 
@@ -150,9 +193,8 @@ struct AppHost: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { dismiss() } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .symbolRenderingMode(.hierarchical)
-                                .font(.title2)
+                            Image(systemName: "chevron.down")
+                                .fontWeight(.semibold)
                         }
                     }
                 }
@@ -162,17 +204,18 @@ struct AppHost: View {
 }
 
 extension DashAppKind {
-    /// Small live preview shown on the home grid.
-    @ViewBuilder var tile: some View {
+    /// Live preview shown on the home grid.
+    @ViewBuilder func tile(_ size: TileSize) -> some View {
         switch self {
-        case .clock: ClockTile()
-        case .map: MapTile()
-        case .music: MusicTile()
-        case .photos: PhotosTile()
-        case .videos: VideosTile()
-        case .speed: SpeedTile()
-        case .weather: WeatherTile()
-        case .compass: CompassTile()
+        case .clock: ClockTile(size: size)
+        case .map: MapTile(size: size)
+        case .music: MusicTile(size: size)
+        case .spotify: SpotifyTile(size: size)
+        case .photos: PhotosTile(size: size)
+        case .videos: VideosTile(size: size)
+        case .speed: SpeedTile(size: size)
+        case .weather: WeatherTile(size: size)
+        case .compass: CompassTile(size: size)
         }
     }
 
@@ -182,6 +225,7 @@ extension DashAppKind {
         case .clock: ClockFullView()
         case .map: MapFullView()
         case .music: MusicFullView()
+        case .spotify: SpotifyFullView()
         case .photos: PhotosFullView()
         case .videos: VideosFullView()
         case .speed: SpeedFullView()

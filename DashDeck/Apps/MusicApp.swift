@@ -2,32 +2,117 @@ import SwiftUI
 import MediaPlayer
 
 struct MusicTile: View {
+    var size: TileSize = .small
     private let music = MusicService.shared
 
     var body: some View {
-        HStack(spacing: 12) {
-            Artwork(item: music.nowPlaying, size: 64)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(music.nowPlaying?.title ?? "Not Playing")
-                    .font(.headline)
-                    .lineLimit(2)
-                Text(music.nowPlaying?.artist ?? "Tap to pick music")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                HStack(spacing: 22) {
-                    Button { music.previous() } label: { Image(systemName: "backward.fill") }
-                    Button { music.togglePlay() } label: {
-                        Image(systemName: music.isPlaying ? "pause.fill" : "play.fill").font(.title2)
-                    }
-                    Button { music.next() } label: { Image(systemName: "forward.fill") }
+        NowPlayingTileLayout(
+            size: size,
+            title: music.nowPlaying?.title ?? "Not Playing",
+            subtitle: music.nowPlaying?.artist ?? "Tap to pick music",
+            art: music.artwork(music.nowPlaying, size: size == .large ? 400 : 160),
+            accent: .pink,
+            isPlaying: music.isPlaying,
+            enabled: music.nowPlaying != nil,
+            onPrevious: music.previous,
+            onToggle: music.togglePlay,
+            onNext: music.next)
+    }
+}
+
+/// Shared now-playing layout for the Music and Spotify tiles.
+struct NowPlayingTileLayout: View {
+    let size: TileSize
+    let title: String
+    let subtitle: String
+    let art: UIImage?
+    let accent: Color
+    let isPlaying: Bool
+    let enabled: Bool
+    let onPrevious: () -> Void
+    let onToggle: () -> Void
+    let onNext: () -> Void
+
+    var body: some View {
+        switch size {
+        case .small:
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top) {
+                    ArtImage(image: art, accent: accent, size: 52)
+                    Spacer(minLength: 0)
+                    playButton(font: .title)
                 }
-                .buttonStyle(.plain)
-                .disabled(music.nowPlaying == nil)
+                Spacer(minLength: 0)
+                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            Spacer(minLength: 0)
+        case .wide:
+            HStack(spacing: 14) {
+                ArtImage(image: art, accent: accent, size: 92)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline).lineLimit(2)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                    controls(spacing: 26, mainFont: .title)
+                }
+                Spacer(minLength: 0)
+            }
+        case .large:
+            VStack(spacing: 10) {
+                GeometryReader { geo in
+                    ArtImage(image: art, accent: accent, size: min(geo.size.width, geo.size.height))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                VStack(spacing: 2) {
+                    Text(title).font(.headline).lineLimit(1)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                controls(spacing: 40, mainFont: .system(size: 40))
+            }
         }
+    }
+
+    private func playButton(font: Font) -> some View {
+        Button(action: onToggle) {
+            Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                .font(font)
+                .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
+    private func controls(spacing: CGFloat, mainFont: Font) -> some View {
+        HStack(spacing: spacing) {
+            Button(action: onPrevious) { Image(systemName: "backward.fill") }
+            playButton(font: mainFont)
+            Button(action: onNext) { Image(systemName: "forward.fill") }
+        }
+        .font(.title3)
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+}
+
+/// Square album art from a UIImage, with a gradient placeholder.
+struct ArtImage: View {
+    let image: UIImage?
+    var accent: Color = .pink
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                ZStack {
+                    LinearGradient(colors: [accent, accent.opacity(0.4)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Image(systemName: "music.note").font(.system(size: size * 0.4)).foregroundStyle(.white)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.12, style: .continuous))
     }
 }
 

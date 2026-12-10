@@ -2,14 +2,14 @@ import SwiftUI
 import MapKit
 
 struct MapTile: View {
+    var size: TileSize = .small
     @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
 
     var body: some View {
         Map(position: $position, interactionModes: []) {
             UserAnnotation()
         }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .mapStyle(.standard(pointsOfInterest: size == .large ? .all : .excludingAll))
         .allowsHitTesting(false)
     }
 }

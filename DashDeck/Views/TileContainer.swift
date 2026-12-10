@@ -1,51 +1,83 @@
 import SwiftUI
 
+/// Card that holds one tile on the home grid.
 struct TileContainer: View {
-    let kind: DashAppKind
-    let editing: Bool
-    let onRemove: () -> Void
+    let tile: DashTile
+    var editing = false
 
     @State private var wiggle = false
+    private let store = DashboardStore.shared
+    private let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: kind.symbol)
-                    .foregroundStyle(kind.tint)
-                Text(kind.title.uppercased())
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-            }
-            kind.tile
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .padding(14)
-        .frame(height: 180)
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(Color.white.opacity(0.07))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .strokeBorder(kind.tint.opacity(0.25), lineWidth: 1)
-                )
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(alignment: .topLeading) {
-            if editing {
-                Button(action: onRemove) {
-                    Image(systemName: "minus.circle.fill")
-                        .font(.title2)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .red)
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(shape.fill(Color(white: 0.11)))
+            .overlay(shape.strokeBorder(.white.opacity(0.06), lineWidth: 1))
+            .clipShape(shape)
+            .contentShape(shape)
+            .overlay(alignment: .topLeading) { if editing { removeButton } }
+            .overlay(alignment: .topTrailing) { if editing { sizeMenu } }
+            .rotationEffect(.degrees(editing ? (wiggle ? 0.9 : -0.9) : 0))
+            .animation(editing ? .easeInOut(duration: 0.14).repeatForever(autoreverses: true) : .default, value: wiggle)
+            .onChange(of: editing) { _, e in wiggle = e }
+            .onAppear { if editing { wiggle = true } }
+    }
+
+    @ViewBuilder private var content: some View {
+        if tile.kind.isFullBleed {
+            tile.kind.tile(tile.size)
+                .overlay(alignment: .topLeading) {
+                    label
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(.black.opacity(0.45), in: Capsule())
+                        .padding(10)
                 }
-                .offset(x: -8, y: -8)
-                .transition(.scale)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                label
+                tile.kind.tile(tile.size)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
+            .padding(14)
         }
-        .rotationEffect(.degrees(editing ? (wiggle ? 1.3 : -1.3) : 0))
-        .animation(editing ? .easeInOut(duration: 0.14).repeatForever(autoreverses: true) : .default, value: wiggle)
-        .onChange(of: editing) { _, e in wiggle = e }
-        .onAppear { if editing { wiggle = true } }
+    }
+
+    private var label: some View {
+        HStack(spacing: 5) {
+            Image(systemName: tile.kind.symbol).foregroundStyle(tile.kind.tint)
+            Text(tile.kind.title).foregroundStyle(.white.opacity(0.7))
+        }
+        .font(.caption.weight(.semibold))
+    }
+
+    private var removeButton: some View {
+        Button { store.remove(tile.kind) } label: {
+            Image(systemName: "minus")
+                .font(.system(size: 13, weight: .heavy))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Color(white: 0.3)))
+        }
+        .offset(x: -6, y: -6)
+        .transition(.scale)
+    }
+
+    private var sizeMenu: some View {
+        Menu {
+            ForEach(TileSize.allCases) { s in
+                Button { store.setSize(tile.kind, s) } label: {
+                    Label(s.label, systemImage: tile.size == s ? "checkmark" : s.symbol)
+                }
+            }
+        } label: {
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Color(white: 0.3)))
+        }
+        .offset(x: 6, y: -6)
+        .transition(.scale)
     }
 }

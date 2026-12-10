@@ -7,19 +7,39 @@ A dashboard app for iPhone with CarPlay support. Your home screen is a grid of
 |---|---|
 | Clock | Big digital + analog clock, 12/24h |
 | Maps | Live map with traffic, search places, driving route + ETA, hand off to Apple Maps for turn-by-turn |
-| Music | Your Music library: playlists, all songs, search, shuffle, controls |
+| Music | Your Apple Music library: playlists, all songs, search, shuffle, controls |
+| Spotify | Now playing + controls, playlists, liked songs, pick which device plays |
 | Photos | Slideshow tile + full photo grid and viewer |
 | Videos | Videos from Photos, plus videos imported from the Files app |
 | Speed | GPS speedometer gauge, max speed, trip distance, altitude |
 | Weather | Current conditions + high/low where you are (Open-Meteo, no API key) |
 | Compass | Heading and direction |
 
-**Editing the home screen:** tap **Edit** (or long-press a tile → Edit Home Screen).
-Tiles wiggle; drag one onto another to swap places, tap the red minus to remove,
-and tap **Add App** to add more. The layout is saved automatically.
+**Tile sizes:** every app comes in **Small** (1×1), **Wide** (2×1) and **Large** (2×2),
+and each size shows more (e.g. Large Clock is analog, Large Speed is a gauge,
+Large Weather shows the next few hours).
+
+**Editing the home screen:** long-press a tile to change its size or remove it,
+or tap **⋯ → Edit Home Screen**. While editing, drag tiles to reorder, use the
+corner arrows to resize, and the minus to remove. **+** opens the app picker,
+where you can preview any app at each size before adding it.
 
 Mounted on the dash? It works in landscape, and **Settings → Keep screen on**
 stops the phone from locking.
+
+## Spotify
+
+DashDeck talks to Spotify through its Web API (playback control needs **Spotify Premium**):
+
+1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and create an app.
+2. Add the redirect URI `dashdeck://spotify-callback` and tick **Web API**.
+3. Copy the **Client ID**, then in DashDeck go to **Settings → Spotify**, paste it and tap **Connect**.
+
+Optional: save it as a repository secret named `SPOTIFY_CLIENT_ID` and every
+release will have it built in, so you only need to tap Connect.
+
+Spotify limits personal developer apps to 5 users. If nothing plays, open the
+Spotify app once so it shows up as a device (or pick one with the speaker button).
 
 ## CarPlay
 
@@ -27,7 +47,8 @@ DashDeck shows up in CarPlay two ways:
 
 1. **CarPlay app** (`CarPlay/CarPlaySceneDelegate.swift`) with three tabs:
    - **Dash** – now playing, time/date, speed + trip, weather, heading (refreshes live)
-   - **Playlists** and **Songs** – tap to play, opens the CarPlay Now Playing screen
+   - **Music** – Apple Music playlists and songs, opens the CarPlay Now Playing screen
+   - **Spotify** – play/pause, skip, shuffle liked songs, play your playlists
 2. **CarPlay Dashboard widgets** (iOS 26+) – **Clock** and **Weather**. On the
    car screen, swipe left on the CarPlay Dashboard and add them.
 

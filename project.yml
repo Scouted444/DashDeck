@@ -13,6 +13,7 @@ settings:
     GENERATE_INFOPLIST_FILE: NO
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""   # set your team in Xcode if you build locally
+    SPOTIFY_CLIENT_ID: ""  # optional: bake in a Spotify Client ID (or paste it in Settings)
 targets:
   DashDeck:
     type: application

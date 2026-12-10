@@ -4,25 +4,94 @@ import CoreLocation
 // MARK: - Speed
 
 struct SpeedTile: View {
+    var size: TileSize = .small
     private let location = LocationService.shared
     @AppStorage("useMPH", store: SharedStore.defaults) private var useMPH = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Spacer(minLength: 0)
+        let speed = Units.speed(location.speedMPS, mph: useMPH)
+        switch size {
+        case .small:
+            number(speed, fontSize: 54)
+        case .wide:
+            HStack(alignment: .bottom) {
+                number(speed, fontSize: 60)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    stat("MAX", Units.speedString(location.maxSpeedMPS, mph: useMPH))
+                    stat("TRIP", Units.distance(location.tripMeters, mph: useMPH))
+                }
+            }
+        case .large:
+            VStack(spacing: 8) {
+                SpeedGauge(speed: speed, maxValue: useMPH ? 120 : 200, unit: useMPH ? "mph" : "km/h", lineWidth: 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack {
+                    stat("MAX", Units.speedString(location.maxSpeedMPS, mph: useMPH))
+                    Spacer()
+                    stat("TRIP", Units.distance(location.tripMeters, mph: useMPH))
+                }
+            }
+        }
+    }
+
+    private func number(_ speed: Double, fontSize: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(Int(Units.speed(location.speedMPS, mph: useMPH).rounded()))")
-                    .font(.system(size: 58, weight: .bold, design: .rounded))
+                Text("\(Int(speed.rounded()))")
+                    .font(.system(size: fontSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .animation(.snappy, value: Int(location.speedMPS))
+                    .animation(.snappy, value: Int(speed))
                 Text(useMPH ? "mph" : "km/h").font(.headline).foregroundStyle(.secondary)
             }
-            Text(location.hasFix ? "Trip \(Units.distance(location.tripMeters, mph: useMPH))" : "Waiting for GPS…")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if !location.hasFix {
+                Text("Waiting for GPS…").font(.caption).foregroundStyle(.secondary)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(title).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.semibold)).monospacedDigit()
+        }
+    }
+}
+
+/// Arc gauge used by the large tile and the full Speed app.
+struct SpeedGauge: View {
+    let speed: Double
+    let maxValue: Double
+    let unit: String
+    var lineWidth: CGFloat = 22
+
+    var body: some View {
+        GeometryReader { geo in
+            let d = min(geo.size.width, geo.size.height)
+            ZStack {
+                Circle()
+                    .trim(from: 0.125, to: 0.875)
+                    .stroke(.white.opacity(0.1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(90))
+                Circle()
+                    .trim(from: 0.125, to: 0.125 + 0.75 * min(max(speed, 0) / maxValue, 1))
+                    .stroke(AngularGradient(colors: [.green, .yellow, .red], center: .center,
+                                            startAngle: .degrees(0), endAngle: .degrees(270)),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(90))
+                    .animation(.easeOut(duration: 0.5), value: speed)
+                VStack(spacing: 0) {
+                    Text("\(Int(speed.rounded()))")
+                        .font(.system(size: d * 0.32, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(unit).font(.system(size: d * 0.07)).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: d, height: d)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
@@ -35,26 +104,7 @@ struct SpeedFullView: View {
     var body: some View {
         let speed = Units.speed(location.speedMPS, mph: useMPH)
         VStack(spacing: 28) {
-            ZStack {
-                Circle()
-                    .trim(from: 0.125, to: 0.875)
-                    .stroke(.white.opacity(0.1), style: StrokeStyle(lineWidth: 22, lineCap: .round))
-                    .rotationEffect(.degrees(90))
-                Circle()
-                    .trim(from: 0.125, to: 0.125 + 0.75 * min(speed / maxDial, 1))
-                    .stroke(AngularGradient(colors: [.green, .yellow, .red], center: .center,
-                                            startAngle: .degrees(0), endAngle: .degrees(270)),
-                            style: StrokeStyle(lineWidth: 22, lineCap: .round))
-                    .rotationEffect(.degrees(90))
-                    .animation(.easeOut(duration: 0.5), value: speed)
-                VStack(spacing: 0) {
-                    Text("\(Int(speed.rounded()))")
-                        .font(.system(size: 96, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(useMPH ? "mph" : "km/h").font(.title3).foregroundStyle(.secondary)
-                }
-            }
+            SpeedGauge(speed: speed, maxValue: maxDial, unit: useMPH ? "mph" : "km/h")
             .frame(width: 300, height: 300)
 
             HStack(spacing: 14) {
@@ -97,26 +147,71 @@ struct SpeedFullView: View {
 // MARK: - Compass
 
 struct CompassTile: View {
+    var size: TileSize = .small
     private let location = LocationService.shared
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
+        let h = location.headingDegrees
+        if size == .large {
+            VStack(spacing: 6) {
+                CompassDial(heading: h ?? 0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(h.map { "\(Int($0))° \(Units.cardinal($0))" } ?? "No heading yet")
+                    .font(.headline).monospacedDigit()
+            }
+        } else {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(h.map { Units.cardinal($0) } ?? "—")
+                        .font(.system(size: size == .wide ? 56 : 46, weight: .bold, design: .rounded))
+                    Text(h.map { "\(Int($0))°" } ?? "No heading")
+                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                }
                 Spacer(minLength: 0)
-                if let h = location.headingDegrees {
-                    Text(Units.cardinal(h)).font(.system(size: 50, weight: .bold, design: .rounded))
-                    Text("\(Int(h))°").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                } else {
-                    Text("—").font(.system(size: 50, weight: .bold, design: .rounded))
-                    Text("No heading yet").font(.subheadline).foregroundStyle(.secondary)
+                Image(systemName: "location.north.fill")
+                    .font(.system(size: size == .wide ? 44 : 30))
+                    .foregroundStyle(.indigo)
+                    .rotationEffect(.degrees(-(h ?? 0)))
+                    .animation(.easeOut(duration: 0.3), value: h ?? 0)
+            }
+        }
+    }
+}
+
+/// Rotating compass rose.
+struct CompassDial: View {
+    let heading: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            let d = min(geo.size.width, geo.size.height)
+            let r = d / 2
+            ZStack {
+                Circle().fill(.white.opacity(0.06))
+                ForEach(0..<72, id: \.self) { i in
+                    Rectangle()
+                        .fill(.white.opacity(i % 6 == 0 ? 0.9 : 0.3))
+                        .frame(width: i % 6 == 0 ? 2.5 : 1.2, height: i % 6 == 0 ? r * 0.12 : r * 0.07)
+                        .offset(y: -r * 0.92)
+                        .rotationEffect(.degrees(Double(i) * 5))
+                }
+                ForEach(Array(["N", "E", "S", "W"].enumerated()), id: \.offset) { idx, letter in
+                    Text(letter)
+                        .font(.system(size: r * 0.18, weight: .bold))
+                        .foregroundStyle(letter == "N" ? .red : .white)
+                        .rotationEffect(.degrees(heading - Double(idx) * 90)) // keep upright
+                        .offset(y: -r * 0.66)
+                        .rotationEffect(.degrees(Double(idx) * 90))
                 }
             }
-            Spacer(minLength: 0)
-            Image(systemName: "location.north.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(.indigo)
-                .rotationEffect(.degrees(-(location.headingDegrees ?? 0)))
-                .animation(.easeOut(duration: 0.3), value: location.headingDegrees ?? 0)
+            .frame(width: d, height: d)
+            .rotationEffect(.degrees(-heading))
+            .animation(.easeOut(duration: 0.3), value: heading)
+            .overlay(alignment: .top) {
+                Image(systemName: "triangle.fill").font(.system(size: r * 0.1)).foregroundStyle(.orange)
+                    .rotationEffect(.degrees(180)).offset(y: -r * 0.12)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -130,31 +225,8 @@ struct CompassFullView: View {
             Text(location.headingDegrees == nil ? "—" : "\(Int(heading))° \(Units.cardinal(heading))")
                 .font(.system(size: 54, weight: .bold, design: .rounded))
                 .monospacedDigit()
-
-            ZStack {
-                Circle().fill(.white.opacity(0.06))
-                ForEach(0..<72, id: \.self) { i in
-                    Rectangle()
-                        .fill(.white.opacity(i % 6 == 0 ? 0.9 : 0.3))
-                        .frame(width: i % 6 == 0 ? 3 : 1.5, height: i % 6 == 0 ? 18 : 10)
-                        .offset(y: -140)
-                        .rotationEffect(.degrees(Double(i) * 5))
-                }
-                ForEach(Array(["N", "E", "S", "W"].enumerated()), id: \.offset) { idx, letter in
-                    Text(letter)
-                        .font(.title.bold())
-                        .foregroundStyle(letter == "N" ? .red : .white)
-                        .rotationEffect(.degrees(heading - Double(idx) * 90)) // keep upright
-                        .offset(y: -105)
-                        .rotationEffect(.degrees(Double(idx) * 90))
-                }
-            }
-            .frame(width: 300, height: 300)
-            .rotationEffect(.degrees(-heading))
-            .animation(.easeOut(duration: 0.3), value: heading)
-            .overlay(alignment: .top) {
-                Image(systemName: "triangle.fill").foregroundStyle(.orange).rotationEffect(.degrees(180)).offset(y: -16)
-            }
+            CompassDial(heading: heading)
+                .frame(width: 300, height: 300)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(DashBackground())
