@@ -4,9 +4,7 @@ struct HomeView: View {
     private let store = DashboardStore.shared
     private let location = LocationService.shared
 
-    @State private var editing = false
-    @State private var showLibrary = false
-    @State private var showSettings = false
+    @Bindable private var router = HomeRouter.shared
     @State private var opened: DashAppKind?
 
     var body: some View {
@@ -16,33 +14,33 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         HeaderView()
 
-                        if store.tiles.isEmpty {
+                        if store.visibleTiles.isEmpty {
                             emptyState
                         } else {
-                            DashGrid(columns: geo.size.width > 700 ? 4 : 2, spacing: 12) {
-                                ForEach(store.tiles) { tile in
-                                    TileContainer(tile: tile, editing: editing)
+                            DashGrid(columns: geo.size.width > 1300 ? 6 : geo.size.width > 700 ? 4 : 2, spacing: 12) {
+                                ForEach(store.visibleTiles) { tile in
+                                    TileContainer(tile: tile, editing: router.editing)
                                         .tileSize(tile.size)
-                                        .onTapGesture { if !editing { opened = tile.kind } }
-                                        .modifier(TileInteractions(tile: tile, editing: editing, store: store,
-                                                                   startEditing: { withAnimation(.snappy) { editing = true } }))
+                                        .onTapGesture { if !router.editing { opened = tile.kind } }
+                                        .modifier(TileInteractions(tile: tile, editing: router.editing, store: store,
+                                                                   startEditing: { withAnimation(.snappy) { router.editing = true } }))
                                 }
                             }
-                            .animation(.spring(duration: 0.35), value: store.tiles)
+                            .animation(.spring(duration: 0.35), value: store.visibleTiles)
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, editing ? 110 : 30)
+                    .padding(.bottom, router.editing ? 110 : 30)
                 }
                 .scrollIndicators(.hidden)
             }
             .background(DashBackground())
             .toolbar {
-                if !editing {
+                if !router.editing {
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button { showLibrary = true } label: { Image(systemName: "plus") }
+                        Button { router.showLibrary = true } label: { Image(systemName: "plus") }
                         Menu {
-                            Button { withAnimation(.snappy) { editing = true } } label: {
+                            Button { withAnimation(.snappy) { router.editing = true } } label: {
                                 Label("Edit Home Screen", systemImage: "square.grid.2x2")
                             }
                             Menu {
@@ -52,14 +50,14 @@ struct HomeView: View {
                                     }
                                 }
                             } label: { Label("Theme", systemImage: "paintpalette") }
-                            Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                            Button { router.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                         } label: { Image(systemName: "ellipsis") }
                     }
                 }
             }
-            .overlay(alignment: .bottom) { if editing { editBar } }
-            .sheet(isPresented: $showLibrary) { AppLibraryView() }
-            .sheet(isPresented: $showSettings) { SettingsView() }
+            .overlay(alignment: .bottom) { if router.editing { editBar } }
+            .sheet(isPresented: $router.showLibrary) { AppLibraryView() }
+            .sheet(isPresented: $router.showSettings) { SettingsView() }
             .fullScreenCover(item: $opened) { kind in AppHost(kind: kind) }
             .onOpenURL { url in
                 // dashdeck://weather etc. (used by widgets)
@@ -74,11 +72,11 @@ struct HomeView: View {
 
     private var editBar: some View {
         HStack(spacing: 12) {
-            Button { showLibrary = true } label: {
+            Button { router.showLibrary = true } label: {
                 Label("Add App", systemImage: "plus").frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
-            Button { withAnimation(.snappy) { editing = false } } label: {
+            Button { withAnimation(.snappy) { router.editing = false } } label: {
                 Text("Done").bold().frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -97,7 +95,7 @@ struct HomeView: View {
         } description: {
             Text("Add Clock, Maps, Music, Spotify and more.")
         } actions: {
-            Button("Add Apps") { showLibrary = true }.buttonStyle(.borderedProminent)
+            Button("Add Apps") { router.showLibrary = true }.buttonStyle(.borderedProminent)
         }
         .padding(.top, 60)
     }
@@ -250,6 +248,35 @@ extension DashAppKind {
         case .speed: SpeedFullView()
         case .weather: WeatherFullView()
         case .compass: CompassFullView()
+        }
+    }
+}
+
+/// Home screen state that the Mac menu bar (and iPad keyboard shortcuts) can drive.
+@Observable
+final class HomeRouter {
+    static let shared = HomeRouter()
+    var editing = false
+    var showLibrary = false
+    var showSettings = false
+}
+
+/// Menu bar commands (Mac) / keyboard shortcuts (iPad with keyboard).
+struct DashCommands: Commands {
+    var body: some Commands {
+        CommandMenu("Dashboard") {
+            Button("Add App…") { HomeRouter.shared.showLibrary = true }
+                .keyboardShortcut("a", modifiers: [.command, .shift])
+            Button("Edit Home Screen") { withAnimation(.snappy) { HomeRouter.shared.editing.toggle() } }
+                .keyboardShortcut("e", modifiers: .command)
+            Menu("Theme") {
+                ForEach(Theme.all) { t in
+                    Button(t.name) { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } }
+                }
+            }
+            Divider()
+            Button("Settings…") { HomeRouter.shared.showSettings = true }
+                .keyboardShortcut(",", modifiers: .command)
         }
     }
 }

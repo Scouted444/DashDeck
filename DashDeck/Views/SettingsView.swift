@@ -44,21 +44,26 @@ struct SettingsView: View {
                     Toggle(isOn: $use24h) { SettingsRow(symbol: "clock.fill", color: .orange, title: "24-Hour Clock") }
                 }
 
+                #if !targetEnvironment(macCatalyst)
                 Section {
                     Toggle(isOn: $keepAwake) { SettingsRow(symbol: "sun.max.fill", color: .yellow, title: "Keep Screen On") }
                 } footer: {
                     Text("Stops the phone from locking while DashDeck is open — handy on a dash mount.")
                 }
+                #endif
 
                 Section {
+                    #if !targetEnvironment(macCatalyst)
                     Button { LocationService.shared.resetTrip() } label: {
                         SettingsRow(symbol: "arrow.counterclockwise", color: .blue, title: "Reset Trip & Max Speed")
                     }
+                    #endif
                     Button { DashboardStore.shared.reset() } label: {
                         SettingsRow(symbol: "square.grid.2x2", color: .gray, title: "Reset Home Screen Layout")
                     }
                 }
 
+                #if !targetEnvironment(macCatalyst)
                 Section("CarPlay") {
                     Text("**Widgets** work in any car with iOS 26+ — Clock, Weather and **Spotify** (with play/pause and skip on touchscreen cars). Add them in iPhone Settings → General → CarPlay → your car, or swipe on the CarPlay Dashboard.")
                     Text("**Dash, Music and Spotify tabs** appear in CarPlay when DashDeck has Apple's CarPlay audio entitlement (not available to sideloaded builds).")
@@ -66,6 +71,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 .font(.footnote)
+                #endif
             }
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.bold() } }

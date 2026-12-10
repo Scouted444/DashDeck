@@ -6,6 +6,7 @@ struct TileContainer: View {
     var editing = false
 
     @State private var wiggle = false
+    @State private var hovering = false
     private let store = DashboardStore.shared
     private let themes = ThemeStore.shared
     private let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -17,6 +18,10 @@ struct TileContainer: View {
             .overlay(shape.strokeBorder(themes.current.tileStroke, lineWidth: 1))
             .clipShape(shape)
             .contentShape(shape)
+            .scaleEffect(hovering && !editing ? 1.015 : 1)
+            .shadow(color: .black.opacity(hovering && !editing ? 0.35 : 0), radius: 18, y: 8)
+            .animation(.easeOut(duration: 0.18), value: hovering)
+            .onHover { hovering = $0 }  // Mac / iPad pointer
             .overlay(alignment: .topLeading) { if editing { removeButton } }
             .overlay(alignment: .topTrailing) { if editing { sizeMenu } }
             .rotationEffect(.degrees(editing ? (wiggle ? 0.9 : -0.9) : 0))

@@ -26,10 +26,19 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.scouted444.dashdeck
         INFOPLIST_FILE: Config/DashDeck-Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/DashDeck.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/DashDeck-mac.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # iPhone + iPad + Mac (Mac Catalyst, "Optimize for Mac")
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        SUPPORTS_MACCATALYST: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
     dependencies:
+      # Widgets + CarPlay are iPhone-only
       - target: DashDeckWidgets
+        platformFilter: iOS
       - sdk: CarPlay.framework
+        platformFilter: iOS
   DashDeckWidgets:
     type: app-extension
     platform: iOS
@@ -41,6 +50,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.scouted444.dashdeck.widgets
         INFOPLIST_FILE: Config/Widgets-Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/DashDeckWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
     dependencies:
       - sdk: WidgetKit.framework
@@ -50,6 +60,5 @@ schemes:
     build:
       targets:
         DashDeck: all
-        DashDeckWidgets: all
     run:
       config: Debug

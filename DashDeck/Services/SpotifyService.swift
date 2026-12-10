@@ -249,7 +249,12 @@ final class SpotifyService {
             var (data, code) = try await api("PUT", "/me/player/play", body: body.isEmpty ? nil : body)
             if code == 404 {
                 await loadDevices()
-                let pick = devices.first(where: { $0.type.lowercased() == "smartphone" }) ?? devices.first
+                #if targetEnvironment(macCatalyst)
+                let preferred = "computer"
+                #else
+                let preferred = "smartphone"
+                #endif
+                let pick = devices.first(where: { $0.type.lowercased() == preferred }) ?? devices.first
                 if let pick {
                     (data, code) = try await api("PUT", "/me/player/play",
                                                  query: [URLQueryItem(name: "device_id", value: pick.id)],

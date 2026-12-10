@@ -1,4 +1,4 @@
-name: Build iOS app
+name: Build DashDeck
 
 on:
   push:
@@ -8,36 +8,36 @@ on:
 permissions:
   contents: write
 
+env:
+  SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+
 jobs:
-  build:
-    # Intel runner: the Apple Silicon queue has been jammed (GitHub capacity limits)
+  ios:
+    name: iPhone (.ipa)
+    # Intel runners: the Apple Silicon queue has been jammed (GitHub capacity limits)
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
-
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
-
       - name: Generate Xcode project
         run: |
           brew install xcodegen
           xcodegen generate
 
       - name: Build (unsigned, for sideloading)
-        env:
-          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: |
+          set -o pipefail
           xcodebuild \
-            -project DashDeck.xcodeproj \
-            -scheme DashDeck \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
+            -project DashDeck.xcodeproj -scheme DashDeck -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             SPOTIFY_CLIENT_ID="$SPOTIFY_CLIENT_ID" \
-            build
+            build 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        run: .github/scripts/annotate-errors.sh build.log
 
       - name: Package IPA
         run: |
@@ -54,6 +54,57 @@ jobs:
           name: DashDeck-ipa
           path: DashDeck.ipa
 
+  mac:
+    name: Mac (.dmg)
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (Mac Catalyst, Apple Silicon + Intel)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project DashDeck.xcodeproj -scheme DashDeck -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            ONLY_ACTIVE_ARCH=NO \
+            SPOTIFY_CLIENT_ID="$SPOTIFY_CLIENT_ID" \
+            build 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        run: .github/scripts/annotate-errors.sh build.log
+
+      - name: Package DMG
+        run: |
+          APP=build/Build/Products/Release-maccatalyst/DashDeck.app
+          lipo -info "$APP/Contents/MacOS/DashDeck" || true
+          # Ad-hoc signature (no paid Apple developer account needed to run it)
+          codesign -f -s - --deep "$APP"
+          mkdir -p dmg
+          cp -R "$APP" dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname DashDeck -srcfolder dmg -ov -format UDZO DashDeck-mac.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DashDeck-mac
+          path: DashDeck-mac.dmg
+
+  release:
+    name: Publish release
+    needs: [ios, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -65,10 +116,14 @@ jobs:
             <p align="center"><img src="https://raw.githubusercontent.com/Scouted444/DashDeck/main/.github/assets/hero.png" width="100%"></p>
 
             ### ⬇️ Install
-            Download **`DashDeck.ipa`** below and sideload it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
+            **iPhone:** download **`DashDeck.ipa`** and sideload it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io).
 
-            - Clock and Weather widgets show on the CarPlay Dashboard on iOS 26+
+            **Mac:** download **`DashDeck-mac.dmg`**, drag DashDeck to Applications. The first time, macOS will block it because it isn't notarized — go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+            - Clock, Weather and Spotify widgets show on the CarPlay Dashboard on iOS 26+
             - Spotify: **Settings → Spotify** in the app ([setup guide](https://github.com/Scouted444/DashDeck#-install))
 
             <sub>Built from ${{ github.sha }}</sub>
-          files: DashDeck.ipa
+          files: |
+            DashDeck.ipa
+            DashDeck-mac.dmg

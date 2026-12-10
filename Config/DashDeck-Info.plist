@@ -54,6 +54,10 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>NSLocationUsageDescription</key>
+	<string>DashDeck uses your location for the map and local weather.</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>DashDeck uses your location for the map, speedometer, compass and local weather.</string>
 	<key>NSAppleMusicUsageDescription</key>

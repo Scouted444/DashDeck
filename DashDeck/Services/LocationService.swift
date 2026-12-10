@@ -32,7 +32,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.activityType = .automotiveNavigation
+        #if !targetEnvironment(macCatalyst)
         manager.headingFilter = 2
+        #endif
         authorization = manager.authorizationStatus
     }
 
@@ -44,7 +46,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         guard !started else { return }
         started = true
         manager.startUpdatingLocation()
+        #if !targetEnvironment(macCatalyst)
         if CLLocationManager.headingAvailable() { manager.startUpdatingHeading() }
+        #endif
     }
 
     func resetTrip() {
@@ -70,9 +74,11 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    #if !targetEnvironment(macCatalyst)
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
         heading = newHeading
     }
+    #endif
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         authorization = manager.authorizationStatus

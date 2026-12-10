@@ -71,6 +71,18 @@ enum DashAppKind: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Whether this app works on the current device.
+    /// Macs have no GPS speed or compass, and Apple's music player API doesn't play on Mac.
+    var isAvailable: Bool {
+        #if targetEnvironment(macCatalyst)
+        return ![.speed, .compass, .music].contains(self)
+        #else
+        return true
+        #endif
+    }
+
+    static var available: [DashAppKind] { allCases.filter(\.isAvailable) }
+
     /// Tiles whose content runs edge to edge (label floats on top).
     var isFullBleed: Bool { self == .map || self == .photos || self == .videos }
 }
@@ -112,14 +124,27 @@ final class DashboardStore {
     private static let key = "tiles.v2"
     private static let legacyKey = "installedApps.v1"
 
-    static let defaultLayout: [DashTile] = [
-        DashTile(kind: .clock, size: .wide),
-        DashTile(kind: .weather, size: .small),
-        DashTile(kind: .speed, size: .small),
-        DashTile(kind: .map, size: .large),
-        DashTile(kind: .music, size: .wide),
-        DashTile(kind: .photos, size: .wide)
-    ]
+    static var defaultLayout: [DashTile] {
+        #if targetEnvironment(macCatalyst)
+        return [
+            DashTile(kind: .clock, size: .wide),
+            DashTile(kind: .weather, size: .wide),
+            DashTile(kind: .map, size: .large),
+            DashTile(kind: .spotify, size: .wide),
+            DashTile(kind: .photos, size: .large),
+            DashTile(kind: .videos, size: .wide)
+        ]
+        #else
+        return [
+            DashTile(kind: .clock, size: .wide),
+            DashTile(kind: .weather, size: .small),
+            DashTile(kind: .speed, size: .small),
+            DashTile(kind: .map, size: .large),
+            DashTile(kind: .music, size: .wide),
+            DashTile(kind: .photos, size: .wide)
+        ]
+        #endif
+    }
 
     var tiles: [DashTile] {
         didSet { save() }
@@ -137,6 +162,9 @@ final class DashboardStore {
             tiles = Self.defaultLayout
         }
     }
+
+    /// Tiles that can show on this device.
+    var visibleTiles: [DashTile] { tiles.filter { $0.kind.isAvailable } }
 
     func isInstalled(_ k: DashAppKind) -> Bool { tiles.contains { $0.kind == k } }
     func size(of k: DashAppKind) -> TileSize? { tiles.first { $0.kind == k }?.size }

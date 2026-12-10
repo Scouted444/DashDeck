@@ -12,7 +12,7 @@ struct AppLibraryView: View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: cols, spacing: 12) {
-                    ForEach(DashAppKind.allCases) { kind in
+                    ForEach(DashAppKind.available) { kind in
                         AppCard(kind: kind, installed: store.isInstalled(kind)) { selected = kind }
                     }
                 }

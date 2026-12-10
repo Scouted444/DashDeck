@@ -1,3 +1,4 @@
+#if !targetEnvironment(macCatalyst)
 import CarPlay
 import MediaPlayer
 
@@ -278,3 +279,4 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         ic.pushTemplate(CPNowPlayingTemplate.shared, animated: true, completion: nil)
     }
 }
+#endif
