@@ -1,0 +1,48 @@
+name: Build iOS app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (unsigned, for sideloading)
+        run: |
+          xcodebuild \
+            -project DashDeck.xcodeproj \
+            -scheme DashDeck \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/DashDeck.app
+          # Ad-hoc sign with entitlements so sideloading tools can read them
+          codesign -f -s - --entitlements Config/DashDeckWidgets.entitlements "$APP/PlugIns/DashDeckWidgets.appex"
+          codesign -f -s - --entitlements Config/DashDeck.entitlements "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry DashDeck.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DashDeck-ipa
+          path: DashDeck.ipa
