@@ -56,8 +56,9 @@ open DashDeck.xcodeproj
 ```
 Pick your Apple ID team under Signing & Capabilities for both targets, then run.
 
-**Without a Mac:** push to GitHub. The workflow in `.github/workflows/build.yml`
-builds an unsigned `DashDeck.ipa` (Actions tab → latest run → Artifacts).
-Install it with Sideloadly or AltStore.
+**Without a Mac:** grab `DashDeck.ipa` from the latest
+[Release](../../releases/latest) and install it with Sideloadly or AltStore.
+Every push to `main` builds a new unsigned IPA and publishes it as a release
+(`.github/workflows/build.yml`).
 
 Requires iOS 17+. CarPlay widgets require iOS 26+.

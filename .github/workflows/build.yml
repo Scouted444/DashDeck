@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -46,3 +49,17 @@ jobs:
         with:
           name: DashDeck-ipa
           path: DashDeck.ipa
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: DashDeck v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Built from ${{ github.sha }}.
+
+            **Install:** download `DashDeck.ipa` below and sideload it with Sideloadly or AltStore.
+            CarPlay Dashboard widgets (Clock, Weather) work on iOS 26+.
+          files: DashDeck.ipa
