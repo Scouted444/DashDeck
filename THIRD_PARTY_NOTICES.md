@@ -42,7 +42,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## [makeaero](https://github.com/Visnalize/makeaero) — MIT License
 
-Used for: Frutiger Aero theme: glass window recipe (sheen, shine, edge highlights).
+Used for: Frutiger Aero themes: glass window recipe (sheen, shine, edge highlights) and the wallpapers (DashDeck/Assets.xcassets/aero-*, crossplatform/shared/resources/wallpapers), rendered with its wallpaper generator (app/wallpaper).
 
 Copyright (c) 2025 Visnalize
 

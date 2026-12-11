@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Observation
 #if canImport(WidgetKit)
 import WidgetKit
@@ -33,11 +34,13 @@ struct Theme: Identifiable, Equatable {
     var retro = false
     /// Frutiger Aero glass recipe (from makeaero, MIT).
     var aeroGlass = false
+    /// Real Frutiger Aero wallpaper (rendered with makeaero, MIT). Asset base name; "-portrait"/"-landscape" is appended.
+    var wallpaper: String? = nil
 
     var background: some View { ThemeBackdrop(theme: self) }
 
     static let modern: [Theme] = [midnight, oled, aurora, sunset, ocean, forest, neon, glass, daylight]
-    static let classics: [Theme] = [win95, xp, win7, aqua, platinum, frutigerAero, fluent, vaporwave, terminal]
+    static let classics: [Theme] = [win95, xp, win7, aqua, platinum, frutigerAero, aeroSky, aeroAqua, aeroSunset, aeroNight, fluent, vaporwave, terminal]
     static let all: [Theme] = modern + classics
 
     static let midnight = Theme(id: "midnight", name: "Midnight", scheme: .dark,
@@ -128,7 +131,31 @@ struct Theme: Identifiable, Equatable {
                                     bgTop: Color(hex: 0x56C2FF), bgBottom: Color(hex: 0xDFF7FF),
                                     glow: .white.opacity(0.7), glow2: Color(hex: 0x7CE06A).opacity(0.75),
                                     tile: .white.opacity(0.35), tileStroke: .black.opacity(0.3), accent: Color(hex: 0x0A84FF), glass: true,
-                                    radius: 18, headerInk: Color(hex: 0x0B3D91), pattern: .bubbles, retro: true, aeroGlass: true)
+                                    radius: 18, headerInk: Color(hex: 0x0B3D91), retro: true, aeroGlass: true, wallpaper: "aero-meadow")
+
+    static let aeroSky = Theme(id: "aero-sky", name: "Aero Sky", scheme: .light,
+                               bgTop: Color(hex: 0x2E8FE0), bgBottom: Color(hex: 0xEEF2F6),
+                               glow: .white.opacity(0.5), glow2: .white.opacity(0.4),
+                               tile: .white.opacity(0.35), tileStroke: .black.opacity(0.3), accent: Color(hex: 0x0A84FF), glass: true,
+                               radius: 18, headerInk: Color(hex: 0x0B3D91), retro: true, aeroGlass: true, wallpaper: "aero-clearsky")
+
+    static let aeroAqua = Theme(id: "aero-aqua", name: "Aero Aqua", scheme: .dark,
+                                bgTop: Color(hex: 0x2E9CC4), bgBottom: Color(hex: 0x06303F),
+                                glow: Color(hex: 0x9BE8FF).opacity(0.4), glow2: Color(hex: 0x18C0B0).opacity(0.3),
+                                tile: .white.opacity(0.18), tileStroke: .white.opacity(0.35), accent: Color(hex: 0x40E0FF), glass: true,
+                                radius: 18, headerInk: .white, retro: true, aeroGlass: true, wallpaper: "aero-underwater")
+
+    static let aeroSunset = Theme(id: "aero-sunset", name: "Aero Sunset", scheme: .light,
+                                  bgTop: Color(hex: 0xE0602A), bgBottom: Color(hex: 0xF2EEEA),
+                                  glow: .white.opacity(0.5), glow2: Color(hex: 0xFFC48A).opacity(0.5),
+                                  tile: .white.opacity(0.35), tileStroke: .black.opacity(0.25), accent: Color(hex: 0xE8590C), glass: true,
+                                  radius: 18, headerInk: Color(hex: 0x6B2306), retro: true, aeroGlass: true, wallpaper: "aero-sunset")
+
+    static let aeroNight = Theme(id: "aero-night", name: "Aero Night", scheme: .dark,
+                                 bgTop: Color(hex: 0x0A0F24), bgBottom: Color(hex: 0x1E2D52),
+                                 glow: Color(hex: 0x3BD48A).opacity(0.3), glow2: Color(hex: 0x6A5BFF).opacity(0.3),
+                                 tile: .white.opacity(0.14), tileStroke: .white.opacity(0.3), accent: Color(hex: 0x4BE3A0), glass: true,
+                                 radius: 18, headerInk: .white, retro: true, aeroGlass: true, wallpaper: "aero-aurora")
 
     static let fluent = Theme(id: "fluent", name: "Fluent", scheme: .dark,
                               bgTop: Color(hex: 0x1B2033), bgBottom: Color(hex: 0x0C0E16),
@@ -170,6 +197,7 @@ struct ThemeBackdrop: View {
             RadialGradient(colors: [theme.glow, .clear], center: .topLeading, startRadius: 0, endRadius: 620)
             RadialGradient(colors: [theme.glow2, .clear], center: .bottomTrailing, startRadius: 0, endRadius: 560)
             pattern
+            if let name = theme.wallpaper { AeroWallpaper(name: name) }
         }
     }
 
@@ -313,5 +341,23 @@ extension Color {
         self.init(red: Double((hex >> 16) & 0xFF) / 255,
                   green: Double((hex >> 8) & 0xFF) / 255,
                   blue: Double(hex & 0xFF) / 255)
+    }
+}
+
+/// Draws a bundled Frutiger Aero wallpaper, picking the portrait or landscape render to fit.
+/// Falls back to the theme gradient if the image isn't in this bundle (e.g. widgets).
+struct AeroWallpaper: View {
+    let name: String
+    var body: some View {
+        GeometryReader { g in
+            let file = name + (g.size.height > g.size.width ? "-portrait" : "-landscape")
+            if UIImage(named: file) != nil {
+                Image(file)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: g.size.width, height: g.size.height)
+                    .clipped()
+            }
+        }
     }
 }

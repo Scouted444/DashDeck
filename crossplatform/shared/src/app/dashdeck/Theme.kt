@@ -49,6 +49,8 @@ data class DashTheme(
     val retro: Boolean = false,
     /** Frutiger Aero glass recipe (from makeaero, MIT). */
     val aeroGlass: Boolean = false,
+    /** Real Frutiger Aero wallpaper (rendered with makeaero, MIT): resource base name, "-portrait"/"-landscape" appended. */
+    val wallpaper: String? = null,
 ) {
     val ink: Color get() = inkOverride ?: if (dark) Color.White else Color(0xFF111114)
     val subInk: Color get() = inkOverride?.copy(alpha = 0.65f) ?: if (dark) Color(0x99EBEBF5) else Color(0x993C3C43)
@@ -83,7 +85,15 @@ data class DashTheme(
             DashTheme("platinum", "Platinum", false, c(0x9999CC), c(0x7777AA), Color.Transparent, Color.Transparent, c(0xDDDDDD), Color.Black, c(0x333399),
                 radius = 2, chrome = Chrome.PLATINUM, classicFont = true, headerInkOverride = Color.White, bevel = true, pattern = Pattern.CHECKER, retro = true),
             DashTheme("frutiger", "Frutiger Aero", false, c(0x56C2FF), c(0xDFF7FF), Color.White.copy(.7f), c(0x7CE06A, .75f), Color.White.copy(.45f), Color.Black.copy(.3f), c(0x0A84FF),
-                radius = 18, headerInkOverride = c(0x0B3D91), pattern = Pattern.BUBBLES, retro = true, aeroGlass = true),
+                radius = 18, headerInkOverride = c(0x0B3D91), retro = true, aeroGlass = true, wallpaper = "aero-meadow"),
+            DashTheme("aero-sky", "Aero Sky", false, c(0x2E8FE0), c(0xEEF2F6), Color.White.copy(.5f), Color.White.copy(.4f), Color.White.copy(.45f), Color.Black.copy(.3f), c(0x0A84FF),
+                radius = 18, headerInkOverride = c(0x0B3D91), retro = true, aeroGlass = true, wallpaper = "aero-clearsky"),
+            DashTheme("aero-aqua", "Aero Aqua", true, c(0x2E9CC4), c(0x06303F), c(0x9BE8FF, .4f), c(0x18C0B0, .3f), Color.White.copy(.18f), Color.White.copy(.35f), c(0x40E0FF),
+                radius = 18, headerInkOverride = Color.White, retro = true, aeroGlass = true, wallpaper = "aero-underwater"),
+            DashTheme("aero-sunset", "Aero Sunset", false, c(0xE0602A), c(0xF2EEEA), Color.White.copy(.5f), c(0xFFC48A, .5f), Color.White.copy(.45f), Color.Black.copy(.25f), c(0xE8590C),
+                radius = 18, headerInkOverride = c(0x6B2306), retro = true, aeroGlass = true, wallpaper = "aero-sunset"),
+            DashTheme("aero-night", "Aero Night", true, c(0x0A0F24), c(0x1E2D52), c(0x3BD48A, .3f), c(0x6A5BFF, .3f), Color.White.copy(.14f), Color.White.copy(.3f), c(0x4BE3A0),
+                radius = 18, headerInkOverride = Color.White, retro = true, aeroGlass = true, wallpaper = "aero-aurora"),
             DashTheme("fluent", "Fluent", true, c(0x1B2033), c(0x0C0E16), c(0x3A6BFF, .4f), c(0xB04CFF, .28f), Color.White.copy(.07f), Color.White.copy(.12f), c(0x4CC2FF),
                 radius = 8, chrome = Chrome.FLUENT, classicFont = true, pattern = Pattern.FLUENT_WAVES, retro = true),
             DashTheme("vaporwave", "Vaporwave", true, c(0x2B0B3F), c(0x12041F), c(0xFF4FD8, .45f), c(0x00F0FF, .35f), c(0x1C0E2E, .85f), c(0xFF71CE, .6f), c(0xFF71CE),
@@ -136,8 +146,43 @@ fun ThemeBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
             .background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))
             .background(Brush.radialGradient(listOf(t.glow, Color.Transparent), center = Offset(0f, 0f), radius = 1400f))
             .background(Brush.radialGradient(listOf(t.glow2, Color.Transparent), center = Offset(2400f, 2400f), radius = 1600f))
-            .drawBehind { drawPattern(t.pattern) },
+            .drawBehind {
+                drawPattern(t.pattern)
+                t.wallpaper?.let { drawWallpaper(it) }
+            },
         content = content
+    )
+}
+
+/** Bundled Frutiger Aero wallpapers (shared/resources/wallpapers), decoded once and cached. */
+object Wallpapers {
+    private val cache = mutableMapOf<String, androidx.compose.ui.graphics.ImageBitmap?>()
+    fun get(name: String): androidx.compose.ui.graphics.ImageBitmap? = cache.getOrPut(name) {
+        runCatching {
+            Wallpapers::class.java.classLoader?.getResourceAsStream("wallpapers/$name.jpg")?.use { it.readBytes() }
+                ?.let { Platform.api.decodeImage(it) }
+        }.getOrNull()
+    }
+}
+
+/** Draws the wallpaper scaled to fill (cropping the overflow), picking the portrait or landscape render. */
+private fun DrawScope.drawWallpaper(name: String) {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    val img = Wallpapers.get(name + if (h > w) "-portrait" else "-landscape") ?: return
+    val iw = img.width.toFloat()
+    val ih = img.height.toFloat()
+    val scale = maxOf(w / iw, h / ih)
+    val sw = (w / scale).coerceAtMost(iw)
+    val sh = (h / scale).coerceAtMost(ih)
+    drawImage(
+        img,
+        srcOffset = androidx.compose.ui.unit.IntOffset(((iw - sw) / 2).toInt(), ((ih - sh) / 2).toInt()),
+        srcSize = androidx.compose.ui.unit.IntSize(sw.toInt(), sh.toInt()),
+        dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+        dstSize = androidx.compose.ui.unit.IntSize(w.toInt() + 1, h.toInt() + 1),
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
     )
 }
 

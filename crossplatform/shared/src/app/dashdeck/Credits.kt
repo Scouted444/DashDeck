@@ -8,7 +8,7 @@ object Credits {
         Item("98.css", "https://github.com/jdan/98.css", "Copyright 2020 Jordan Scales", "95 theme: window bevels, title bar and the pixel-art minimize / maximize / close glyphs."),
         Item("XP.css", "https://github.com/botoxparty/XP.css", "Copyright 2020 Adam Hammad, Jordan Scales", "XP theme: Luna title-bar gradient, window border colors and the pixel-art caption buttons."),
         Item("7.css", "https://github.com/khang-nd/7.css", "Copyright (c) 2021 Khang Nguyen Duy", "7 theme: glass window frame, caption button gradients and title styling."),
-        Item("makeaero", "https://github.com/Visnalize/makeaero", "Copyright (c) 2025 Visnalize", "Frutiger Aero theme: glass window recipe (sheen, shine, edge highlights)."),
+        Item("makeaero", "https://github.com/Visnalize/makeaero", "Copyright (c) 2025 Visnalize", "Frutiger Aero themes: glass window recipe (sheen, shine, edge highlights) and the wallpapers, rendered with its wallpaper generator."),
     )
 
     val mitText = """Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
