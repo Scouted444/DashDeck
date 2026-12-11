@@ -1,5 +1,7 @@
 package app.dashdeck.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -343,6 +345,25 @@ private fun SettingsContent() {
                     row.forEach { theme -> ThemeSwatch(theme, Modifier.weight(1f)) }
                 }
             }
+        }
+        Section("Wallpaper") {
+            val scope = rememberCoroutineScope()
+            var status by remember { mutableStateOf<String?>(null) }
+            Text("Download any wallpaper from frutigeraeroarchive.org, then choose it here. It shows behind every theme until you remove it.",
+                color = t.subInk, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { Platform.api.openUrl(app.dashdeck.CustomWallpaper.ARCHIVE_URL) }) { Text("Browse archive") }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        val bytes = Platform.api.pickImage() ?: return@launch
+                        status = if (app.dashdeck.CustomWallpaper.set(bytes)) null else "Couldn't open that image."
+                    }
+                }) { Text("Choose image…") }
+                if (app.dashdeck.CustomWallpaper.image != null)
+                    OutlinedButton(onClick = { app.dashdeck.CustomWallpaper.clear() }) { Text("Remove") }
+            }
+            status?.let { Text(it, color = t.subInk, fontSize = 12.sp) }
         }
         Section("Units") {
             ToggleRow("Speed in mph (off = km/h)", Settings.useMph) { Settings.setMph(it) }

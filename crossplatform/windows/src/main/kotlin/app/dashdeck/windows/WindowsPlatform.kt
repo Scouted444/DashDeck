@@ -36,7 +36,19 @@ import kotlin.math.max
 class WindowsPlatform : PlatformApi {
     override val os = OS.WINDOWS
 
-    private val dataDir: File = File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "DashDeck").apply { mkdirs() }
+    override suspend fun pickImage(): ByteArray? = withContext(Dispatchers.IO) {
+        var picked: File? = null
+        java.awt.EventQueue.invokeAndWait {
+            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Choose a wallpaper", java.awt.FileDialog.LOAD)
+            dialog.file = "*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp"
+            dialog.isVisible = true
+            if (dialog.file != null) picked = File(dialog.directory, dialog.file)
+            dialog.dispose()
+        }
+        picked?.takeIf { it.isFile }?.readBytes()
+    }
+
+    override val dataDir: File = File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "DashDeck").apply { mkdirs() }
 
     /** Settings saved to %APPDATA%\DashDeck\settings.properties. */
     override val prefs: KeyValueStore = object : KeyValueStore {

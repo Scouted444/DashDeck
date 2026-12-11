@@ -33,6 +33,11 @@ interface PlatformApi {
     /** Opens [authorizeUrl] and suspends until Spotify redirects back. Returns the callback URL or null. */
     suspend fun spotifyAuthorize(authorizeUrl: String): String?
 
+    /** Folder for DashDeck's own files (the custom wallpaper lives here). */
+    val dataDir: java.io.File
+    /** Lets the user pick an image file (e.g. a downloaded wallpaper). Returns its bytes, or null if cancelled. */
+    suspend fun pickImage(): ByteArray?
+
     /** Pops a tile out into its own window (Windows). No-op where unsupported. */
     val supportsDeskTiles: Boolean get() = false
     fun popOut(kind: AppKind) {}

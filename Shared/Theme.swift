@@ -197,7 +197,11 @@ struct ThemeBackdrop: View {
             RadialGradient(colors: [theme.glow, .clear], center: .topLeading, startRadius: 0, endRadius: 620)
             RadialGradient(colors: [theme.glow2, .clear], center: .bottomTrailing, startRadius: 0, endRadius: 560)
             pattern
-            if let name = theme.wallpaper { AeroWallpaper(name: name) }
+            if let custom = WallpaperStore.shared.image {
+                CustomWallpaper(image: custom)
+            } else if let name = theme.wallpaper {
+                AeroWallpaper(name: name)
+            }
         }
     }
 

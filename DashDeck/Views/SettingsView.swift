@@ -1,5 +1,7 @@
 import SwiftUI
 import WidgetKit
+import PhotosUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @AppStorage("useMPH", store: SharedStore.defaults) private var useMPH = true
@@ -8,6 +10,9 @@ struct SettingsView: View {
     @AppStorage("keepAwake") private var keepAwake = true
     @Environment(\.dismiss) private var dismiss
     private let spotify = SpotifyService.shared
+    private let wallpaper = WallpaperStore.shared
+    @State private var photoItem: PhotosPickerItem?
+    @State private var importingFile = false
 
     var body: some View {
         NavigationStack {
@@ -30,6 +35,28 @@ struct SettingsView: View {
                         SettingsRow(symbol: "paintpalette.fill", color: .purple,
                                     title: "Theme", value: ThemeStore.shared.current.name)
                     }
+                }
+
+                Section {
+                    Link(destination: WallpaperStore.archiveURL) {
+                        SettingsRow(symbol: "globe", color: Color(red: 0.2, green: 0.6, blue: 1),
+                                    title: "Browse Frutiger Aero Archive")
+                    }
+                    Button { importingFile = true } label: {
+                        SettingsRow(symbol: "folder.fill", color: .teal, title: "Choose Wallpaper File…")
+                    }
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        SettingsRow(symbol: "photo.fill", color: .indigo, title: "Choose from Photos…")
+                    }
+                    if wallpaper.image != nil {
+                        Button(role: .destructive) { wallpaper.clear() } label: {
+                            SettingsRow(symbol: "xmark.circle.fill", color: .red, title: "Remove Custom Wallpaper")
+                        }
+                    }
+                } header: {
+                    Text("Wallpaper")
+                } footer: {
+                    Text("Download any wallpaper from frutigeraeroarchive.org, then choose it here. It shows behind every theme until you remove it.")
                 }
 
                 Section("Units") {
@@ -83,6 +110,19 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.bold() } }
+            .fileImporter(isPresented: $importingFile, allowedContentTypes: [.image]) { result in
+                guard case .success(let url) = result else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                if let data = try? Data(contentsOf: url) { wallpaper.set(data) }
+            }
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) { wallpaper.set(data) }
+                    photoItem = nil
+                }
+            }
             .onChange(of: useFahrenheit) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
             .onChange(of: use24h) { _, _ in WidgetCenter.shared.reloadAllTimelines() }
         }

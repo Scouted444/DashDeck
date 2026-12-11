@@ -141,6 +141,10 @@ The car's Now Playing screen shows the song and album art, and its play/pause an
   <img src=".github/assets/themes-aero.png" alt="Frutiger Aero, Aero Sky, Aero Aqua, Aero Sunset and Aero Night wallpapers" width="100%">
 </p>
 
+### Your own Frutiger Aero wallpaper
+
+Want a wallpaper from the **[Frutiger Aero Archive](https://frutigeraeroarchive.org/wallpapers)**? Download it, then open **Settings → Wallpaper → Choose Wallpaper File…** (or **Choose image…** on Android and Windows). There's a **Browse Frutiger Aero Archive** button right there too. Your wallpaper stays on your device and shows behind every theme until you remove it. DashDeck doesn't include the archive's images itself because they come from many different owners.
+
 **Retro & Classic** — every tile gets its era's window style, not just its colors:
 
 | Theme | Inspired by |

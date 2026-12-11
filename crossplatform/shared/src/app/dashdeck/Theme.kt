@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -141,6 +142,8 @@ fun DashMaterialTheme(content: @Composable () -> Unit) {
 @Composable
 fun ThemeBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
     val t = ThemeStore.current
+    LaunchedEffect(Unit) { CustomWallpaper.load() }
+    val custom = CustomWallpaper.image
     Box(
         modifier
             .background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))
@@ -148,7 +151,8 @@ fun ThemeBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
             .background(Brush.radialGradient(listOf(t.glow2, Color.Transparent), center = Offset(2400f, 2400f), radius = 1600f))
             .drawBehind {
                 drawPattern(t.pattern)
-                t.wallpaper?.let { drawWallpaper(it) }
+                if (custom != null) drawFill(custom)
+                else t.wallpaper?.let { name -> Wallpapers.get(name + if (size.height > size.width) "-portrait" else "-landscape")?.let { drawFill(it) } }
             },
         content = content
     )
@@ -165,12 +169,41 @@ object Wallpapers {
     }
 }
 
-/** Draws the wallpaper scaled to fill (cropping the overflow), picking the portrait or landscape render. */
-private fun DrawScope.drawWallpaper(name: String) {
+/**
+ * A wallpaper the user picked themselves (for example one downloaded from frutigeraeroarchive.org).
+ * Stored only on this device; shown behind every theme until removed.
+ */
+object CustomWallpaper {
+    const val ARCHIVE_URL = "https://frutigeraeroarchive.org/wallpapers"
+    var image by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+        private set
+    private var loaded = false
+    private val file get() = java.io.File(Platform.api.dataDir, "custom-wallpaper.img")
+
+    fun load() {
+        if (loaded) return
+        loaded = true
+        image = runCatching { if (file.isFile) Platform.api.decodeImage(file.readBytes()) else null }.getOrNull()
+    }
+
+    fun set(bytes: ByteArray): Boolean {
+        val img = Platform.api.decodeImage(bytes) ?: return false
+        runCatching { file.writeBytes(bytes) }
+        image = img
+        return true
+    }
+
+    fun clear() {
+        runCatching { file.delete() }
+        image = null
+    }
+}
+
+/** Draws [img] scaled to fill (cropping the overflow). */
+private fun DrawScope.drawFill(img: androidx.compose.ui.graphics.ImageBitmap) {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
-    val img = Wallpapers.get(name + if (h > w) "-portrait" else "-landscape") ?: return
     val iw = img.width.toFloat()
     val ih = img.height.toFloat()
     val scale = maxOf(w / iw, h / ih)

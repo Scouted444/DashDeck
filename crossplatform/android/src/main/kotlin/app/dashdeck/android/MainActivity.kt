@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -36,6 +37,9 @@ class DashApplication : Application() {
 
 class MainActivity : ComponentActivity() {
     private val platform get() = Platform.api as AndroidPlatform
+
+    /** Picks a wallpaper image from Photos, Downloads or any file app. */
+    val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> platform.imagePicked(uri) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

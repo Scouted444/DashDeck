@@ -41,6 +41,26 @@ class AndroidPlatform(private val context: Context) : PlatformApi {
     /** The visible activity (for permission prompts). */
     var activity: Activity? = null
 
+    override val dataDir: java.io.File get() = context.filesDir
+
+    private var pickResult: CompletableDeferred<Uri?>? = null
+
+    override suspend fun pickImage(): ByteArray? {
+        val act = activity as? MainActivity ?: return null
+        val result = CompletableDeferred<Uri?>()
+        pickResult = result
+        withContext(Dispatchers.Main) { act.imagePicker.launch("image/*") }
+        val uri = result.await() ?: return null
+        return withContext(Dispatchers.IO) {
+            runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+        }
+    }
+
+    fun imagePicked(uri: Uri?) {
+        pickResult?.complete(uri)
+        pickResult = null
+    }
+
     override val prefs: KeyValueStore = object : KeyValueStore {
         private val sp = context.getSharedPreferences("dashdeck", Context.MODE_PRIVATE)
         override fun getString(key: String): String? = sp.getString(key, null)
@@ -63,8 +83,15 @@ class AndroidPlatform(private val context: Context) : PlatformApi {
         runCatching { context.startActivity(nav) }.onFailure { runCatching { context.startActivity(geo) } }
     }
 
-    override fun decodeImage(bytes: ByteArray): ImageBitmap? =
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+    override fun decodeImage(bytes: ByteArray): ImageBitmap? {
+        // Shrink very large pictures (like a 4K wallpaper) so they stay light on memory.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2400) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+    }
 
     // MARK: Location + compass
 
