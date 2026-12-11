@@ -5,3 +5,7 @@ DerivedData/
 Payload/
 .DS_Store
 xcuserdata/
+
+crossplatform/.gradle/
+crossplatform/**/build/
+crossplatform/.kotlin/

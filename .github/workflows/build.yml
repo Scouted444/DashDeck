@@ -97,9 +97,93 @@ jobs:
           name: DashDeck-mac
           path: DashDeck-mac.dmg
 
+  android:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Signing key (optional repo secret)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/dashdeck.jks"
+            {
+              echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/dashdeck.jks"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
+            } >> "$GITHUB_ENV"
+          fi
+      - name: Build APK
+        run: |
+          set -o pipefail
+          gradle -p crossplatform :android:assembleRelease --stacktrace 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        run: .github/scripts/annotate-kotlin-errors.sh build.log
+      - name: Collect APK
+        run: cp crossplatform/android/build/outputs/apk/release/android-release.apk DashDeck-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DashDeck-android
+          path: DashDeck-android.apk
+
+  windows:
+    name: Windows (.msi + .zip)
+    runs-on: windows-2022
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Build app
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle -p crossplatform :windows:createDistributable --stacktrace 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        shell: bash
+        run: .github/scripts/annotate-kotlin-errors.sh build.log
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path crossplatform/windows/build/compose/binaries/main/app/DashDeck -DestinationPath DashDeck-windows-portable.zip
+      - name: Installer (.msi)
+        continue-on-error: true
+        shell: bash
+        run: |
+          gradle -p crossplatform :windows:packageMsi
+          cp crossplatform/windows/build/compose/binaries/main/msi/*.msi DashDeck-windows.msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DashDeck-windows
+          path: |
+            DashDeck-windows-portable.zip
+            DashDeck-windows.msi
+          if-no-files-found: warn
+
   release:
     name: Publish release
-    needs: [ios, mac]
+    needs: [ios, mac, android, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -120,6 +204,10 @@ jobs:
 
             **Mac:** download **`DashDeck-mac.dmg`**, drag DashDeck to Applications. The first time, macOS will block it because it isn't notarized — go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
+            **Android:** download **`DashDeck-android.apk`** and open it on your phone (allow installing unknown apps). For Android Auto, turn on Android Auto → Developer settings → **Unknown sources**.
+
+            **Windows:** run **`DashDeck-windows.msi`**, or unzip **`DashDeck-windows-portable.zip`** and run `DashDeck.exe`. If SmartScreen warns, click **More info → Run anyway**.
+
             - Clock, Weather and Spotify widgets show on the CarPlay Dashboard on iOS 26+
             - Spotify: **Settings → Spotify** in the app ([setup guide](https://github.com/Scouted444/DashDeck#-install))
 
@@ -127,3 +215,6 @@ jobs:
           files: |
             DashDeck.ipa
             DashDeck-mac.dmg
+            DashDeck-android.apk
+            DashDeck-windows.msi
+            DashDeck-windows-portable.zip
