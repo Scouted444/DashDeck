@@ -47,6 +47,8 @@ data class DashTheme(
     val bevel: Boolean = false,
     val pattern: Pattern = Pattern.NONE,
     val retro: Boolean = false,
+    /** Frutiger Aero glass recipe (from makeaero, MIT). */
+    val aeroGlass: Boolean = false,
 ) {
     val ink: Color get() = inkOverride ?: if (dark) Color.White else Color(0xFF111114)
     val subInk: Color get() = inkOverride?.copy(alpha = 0.65f) ?: if (dark) Color(0x99EBEBF5) else Color(0x993C3C43)
@@ -73,14 +75,15 @@ data class DashTheme(
                 radius = 0, chrome = Chrome.WIN95, classicFont = true, headerInkOverride = Color.White, bevel = true, retro = true),
             DashTheme("xp", "XP", false, c(0x2F6FD6), c(0x8CC5F5), Color.White.copy(.35f), Color.Transparent, c(0xECE9D8), c(0x0054E3, .7f), c(0x0054E3),
                 radius = 8, chrome = Chrome.XP, classicFont = true, headerInkOverride = Color.White, pattern = Pattern.BLISS, retro = true),
-            DashTheme("7", "7", true, c(0x0D4A8C), c(0x041A3D), c(0x3FA7FF, .55f), c(0x67E0FF, .3f), Color.White.copy(.14f), Color.White.copy(.45f), c(0x7FD0FF),
-                radius = 8, chrome = Chrome.WIN7, classicFont = true, gloss = true, pattern = Pattern.AERO_STREAKS, retro = true),
+            // 7.css (MIT): window #4580c4, frame #000000b3, body #f0f0f0
+            DashTheme("7", "7", false, c(0x0D4A8C), c(0x041A3D), c(0x3FA7FF, .55f), c(0x67E0FF, .3f), c(0xF0F0F0), Color.Black.copy(.7f), c(0x3A7BD5),
+                radius = 6, chrome = Chrome.WIN7, classicFont = true, headerInkOverride = Color.White, pattern = Pattern.AERO_STREAKS, retro = true),
             DashTheme("aqua", "Aqua", false, c(0x6EA8EA), c(0x1F4E9C), Color.White.copy(.5f), c(0xA9D8FF, .6f), c(0xF4F4F4), Color.Black.copy(.25f), c(0x2F7CF6),
                 radius = 12, chrome = Chrome.AQUA, classicFont = true, headerInkOverride = Color.White, gloss = true, retro = true),
             DashTheme("platinum", "Platinum", false, c(0x9999CC), c(0x7777AA), Color.Transparent, Color.Transparent, c(0xDDDDDD), Color.Black, c(0x333399),
                 radius = 2, chrome = Chrome.PLATINUM, classicFont = true, headerInkOverride = Color.White, bevel = true, pattern = Pattern.CHECKER, retro = true),
-            DashTheme("frutiger", "Frutiger Aero", false, c(0x56C2FF), c(0xDFF7FF), Color.White.copy(.7f), c(0x7CE06A, .75f), Color.White.copy(.6f), Color.White.copy(.95f), c(0x0A84FF),
-                radius = 22, headerInkOverride = c(0x0B3D91), gloss = true, pattern = Pattern.BUBBLES, retro = true),
+            DashTheme("frutiger", "Frutiger Aero", false, c(0x56C2FF), c(0xDFF7FF), Color.White.copy(.7f), c(0x7CE06A, .75f), Color.White.copy(.45f), Color.Black.copy(.3f), c(0x0A84FF),
+                radius = 18, headerInkOverride = c(0x0B3D91), pattern = Pattern.BUBBLES, retro = true, aeroGlass = true),
             DashTheme("fluent", "Fluent", true, c(0x1B2033), c(0x0C0E16), c(0x3A6BFF, .4f), c(0xB04CFF, .28f), Color.White.copy(.07f), Color.White.copy(.12f), c(0x4CC2FF),
                 radius = 8, chrome = Chrome.FLUENT, classicFont = true, pattern = Pattern.FLUENT_WAVES, retro = true),
             DashTheme("vaporwave", "Vaporwave", true, c(0x2B0B3F), c(0x12041F), c(0xFF4FD8, .45f), c(0x00F0FF, .35f), c(0x1C0E2E, .85f), c(0xFF71CE, .6f), c(0xFF71CE),

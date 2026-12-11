@@ -20,8 +20,11 @@ struct TileContainer: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { tileBackground }
             .overlay { if theme.gloss { GlossHighlight(radius: theme.radius) } }
+            .overlay { if theme.aeroGlass { AeroGlassOverlay(radius: theme.radius) } }
             .overlay {
-                if theme.bevel { BevelEdge() }
+                if isFramed {
+                    if theme.chrome == .win7 { shape.strokeBorder(Color.black.opacity(0.7), lineWidth: 1).overlay(shape.inset(by: 1).strokeBorder(Color.white.opacity(0.65), lineWidth: 1)) }
+                } else if theme.bevel { BevelEdge() }
                 else { shape.strokeBorder(theme.tileStroke, lineWidth: theme.retro ? 1.5 : 1) }
             }
             .clipShape(shape)
@@ -39,8 +42,46 @@ struct TileContainer: View {
             .onAppear { if editing { wiggle = true } }
     }
 
+    /// 95, XP and 7 tiles are drawn as full windows: frame, title bar, body.
+    private var isFramed: Bool { [.win95, .xp, .win7].contains(theme.chrome) }
+
+    @ViewBuilder private var appBody: some View {
+        if tile.kind.isFullBleed {
+            tile.kind.tile(tile.size)
+        } else {
+            tile.kind.tile(tile.size)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .padding(10)
+        }
+    }
+
     @ViewBuilder private var content: some View {
-        if theme.chrome != .none {
+        if isFramed {
+            switch theme.chrome {
+            case .win95:
+                VStack(spacing: 2) {
+                    RetroTitleBar(kind: tile.kind, theme: theme)
+                    appBody.background(Color(hex: 0xC0C0C0))
+                }
+                .padding(4)
+            case .xp:
+                VStack(spacing: 0) {
+                    RetroTitleBar(kind: tile.kind, theme: theme)
+                    appBody
+                        .background(theme.tile)
+                        .padding([.horizontal, .bottom], 3)
+                }
+            default: // win7
+                VStack(spacing: 0) {
+                    RetroTitleBar(kind: tile.kind, theme: theme).padding(.horizontal, 4)
+                    appBody
+                        .background(theme.tile)
+                        .overlay(Rectangle().stroke(Color.black.opacity(0.7), lineWidth: 1))
+                        .padding(1).overlay(Rectangle().stroke(Color.white.opacity(0.6), lineWidth: 1))
+                        .padding([.horizontal, .bottom], 6)
+                }
+            }
+        } else if theme.chrome != .none {
             // Retro themes: a real title bar, then the app.
             VStack(spacing: 0) {
                 RetroTitleBar(kind: tile.kind, theme: theme)
@@ -73,7 +114,9 @@ struct TileContainer: View {
     }
 
     @ViewBuilder private var tileBackground: some View {
-        if theme.glass {
+        if isFramed {
+            shape.fill(.clear).background(RetroWindowFrame(chrome: theme.chrome))
+        } else if theme.glass {
             shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.tile))
         } else {
             shape.fill(theme.tile)

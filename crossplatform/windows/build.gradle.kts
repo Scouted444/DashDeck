@@ -40,6 +40,7 @@ val writeConfig by tasks.registering {
     }
 }
 sourceSets["main"].resources.srcDir(writeConfig)
+sourceSets["main"].resources.srcDir("../shared/resources")
 
 compose.desktop {
     application {

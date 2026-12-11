@@ -356,6 +356,21 @@ private fun SettingsContent() {
             Spacer(Modifier.height(6.dp))
             Text("Because DashDeck isn't from the Play Store, turn on Android Auto → Developer settings → Unknown sources once.", color = t.subInk, fontSize = 14.sp)
         }
+        Section("Credits & Licenses") {
+            Text("The Retro & Classic themes are built on these open-source remakes (MIT License). DashDeck isn't affiliated with or endorsed by Microsoft or Apple.",
+                color = t.subInk, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            app.dashdeck.Credits.items.forEach { c ->
+                Column(Modifier.fillMaxWidth().clickable { Platform.api.openUrl(c.url) }.padding(vertical = 6.dp)) {
+                    Text(c.name, color = t.ink, fontWeight = FontWeight.SemiBold)
+                    Text(c.usedFor, color = t.subInk, fontSize = 13.sp)
+                    Text(c.copyright + " · MIT License · " + c.url, color = t.subInk, fontSize = 11.sp)
+                }
+            }
+            var showLicense by remember { mutableStateOf(false) }
+            TextButton(onClick = { showLicense = !showLicense }) { Text(if (showLicense) "Hide license text" else "Show MIT License text") }
+            if (showLicense) Text(app.dashdeck.Credits.mitText, color = t.subInk, fontSize = 11.sp)
+        }
         Section("Reset") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { DashboardStore.reset() }) { Text("Reset layout") }

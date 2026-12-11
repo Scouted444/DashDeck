@@ -60,34 +60,70 @@ import app.dashdeck.Weather
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A tile card: label (or a retro title bar) on top, live content below. */
+/** A tile card: label (or a retro title bar / full window) on top, live content below. */
 @Composable
 fun TileCard(tile: DashTile, modifier: Modifier = Modifier) {
     val t = ThemeStore.current
     val shape = RoundedCornerShape(t.radius.dp)
     val bleed = tile.kind == AppKind.MAP || tile.kind == AppKind.PHOTOS
+    val framed = t.chrome == Chrome.WIN95 || t.chrome == Chrome.XP || t.chrome == Chrome.WIN7
+
+    @Composable
+    fun AppBody(m: Modifier) {
+        if (bleed) Box(m) { TileContent(tile) }
+        else Box(m.padding(10.dp), contentAlignment = Alignment.BottomStart) { TileContent(tile) }
+    }
+
     Box(
         modifier.fillMaxSize()
-            .then(if (t.retro && !t.bevel) Modifier.shadow(6.dp, shape) else Modifier)
+            .then(if (t.retro && !t.bevel && t.chrome != Chrome.WIN95) Modifier.shadow(6.dp, shape) else Modifier)
             .clip(shape)
-            .background(t.tile)
-            .then(if (t.bevel) Modifier.bevel() else Modifier.border(if (t.retro) 1.5.dp else 1.dp, t.tileStroke, shape))
+            .then(
+                when {
+                    framed -> Modifier.retroFrame(t.chrome)
+                    else -> Modifier.background(t.tile)
+                }
+            )
+            .then(
+                when {
+                    framed && t.chrome == Chrome.WIN7 -> Modifier.border(1.dp, Color.Black.copy(alpha = 0.7f), shape)
+                    framed -> Modifier
+                    t.bevel -> Modifier.bevel()
+                    else -> Modifier.border(if (t.retro) 1.5.dp else 1.dp, t.tileStroke, shape)
+                }
+            )
     ) {
-        if (t.chrome != Chrome.NONE) {
-            Column(Modifier.fillMaxSize().padding(if (t.bevel) 3.dp else 0.dp)) {
+        when {
+            framed && t.chrome == Chrome.WIN95 -> Column(Modifier.fillMaxSize().padding(4.dp)) {
                 RetroTitleBar(tile.kind, t)
-                if (bleed) Box(Modifier.fillMaxSize()) { TileContent(tile) }
-                else Box(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.BottomStart) { TileContent(tile) }
+                Spacer(Modifier.height(2.dp))
+                AppBody(Modifier.fillMaxSize().background(Color(0xFFC0C0C0)))
             }
-        } else if (bleed) {
-            TileContent(tile)
-            Row(
-                Modifier.padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) { TileLabel(tile.kind, Color.White.copy(alpha = 0.85f)) }
-        } else {
-            Column(Modifier.fillMaxSize().padding(14.dp)) {
+            framed && t.chrome == Chrome.XP -> Column(Modifier.fillMaxSize()) {
+                RetroTitleBar(tile.kind, t)
+                AppBody(Modifier.fillMaxSize().padding(start = 3.dp, end = 3.dp, bottom = 3.dp).background(t.tile))
+            }
+            framed -> Column(Modifier.fillMaxSize()) { // Windows 7
+                Box(Modifier.padding(horizontal = 4.dp)) { RetroTitleBar(tile.kind, t) }
+                AppBody(
+                    Modifier.fillMaxSize().padding(start = 6.dp, end = 6.dp, bottom = 6.dp)
+                        .border(1.dp, Color.White.copy(alpha = 0.6f)).padding(1.dp)
+                        .border(1.dp, Color.Black.copy(alpha = 0.7f)).background(t.tile)
+                )
+            }
+            t.chrome != Chrome.NONE -> Column(Modifier.fillMaxSize().padding(if (t.bevel) 3.dp else 0.dp)) {
+                RetroTitleBar(tile.kind, t)
+                AppBody(Modifier.fillMaxSize())
+            }
+            bleed -> {
+                TileContent(tile)
+                Row(
+                    Modifier.padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) { TileLabel(tile.kind, Color.White.copy(alpha = 0.85f)) }
+            }
+            else -> Column(Modifier.fillMaxSize().padding(14.dp)) {
                 TileLabel(tile.kind, t.subInk)
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) { TileContent(tile) }
             }
@@ -99,20 +135,84 @@ fun TileCard(tile: DashTile, modifier: Modifier = Modifier) {
                     .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.06f))))
             )
         }
+        if (t.aeroGlass) AeroGlass(shape)
     }
 }
 
-/** Raised 3-D edge (95 / Platinum style). */
-fun Modifier.bevel(): Modifier = drawWithContent {
+/** Frutiger Aero glass (makeaero window-glass recipe, MIT). */
+@Composable
+private fun AeroGlass(shape: RoundedCornerShape) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.linearGradient(
+                0.26f to Color.Transparent, 0.42f to Color.White.copy(alpha = 0.32f),
+                0.5f to Color.White.copy(alpha = 0.05f), 0.64f to Color.Transparent,
+                start = Offset(0f, 0f), end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+            ))
+            .background(Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.68f), 0.42f to Color.White.copy(alpha = 0.2f), 0.54f to Color.Transparent
+            ))
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.12f))))
+            .padding(1.dp)
+            .border(1.dp, Color.White.copy(alpha = 0.95f), shape)
+    )
+}
+
+/** Window frames for 95 (98.css), XP (XP.css) and 7 (7.css) — all MIT-licensed remakes. */
+fun Modifier.retroFrame(chrome: Chrome): Modifier = when (chrome) {
+    Chrome.WIN95 -> background(Color(0xFFC0C0C0)).bevel()
+    Chrome.XP -> background(Color(0xFF0855DD)).drawWithContent {
+        drawContent()
+        val w = size.width; val h = size.height
+        listOf(Triple(0.5f, 0xFF0831D9, 0xFF00138C), Triple(1.5f, 0xFF166AEE, 0xFF001EA0), Triple(2.5f, 0xFF0855DD, 0xFF003BDA)).forEach { (i, tl, br) ->
+            val p = i * density
+            drawLine(Color(tl), Offset(p, h - p), Offset(p, p), density)
+            drawLine(Color(tl), Offset(p, p), Offset(w - p, p), density)
+            drawLine(Color(br), Offset(w - p, p), Offset(w - p, h - p), density)
+            drawLine(Color(br), Offset(p, h - p), Offset(w - p, h - p), density)
+        }
+    }
+    Chrome.WIN7 -> background(Color(0xFF4580C4))
+        .background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Black.copy(alpha = 0.1f), Color.White.copy(alpha = 0.2f))))
+        .background(Brush.linearGradient(0f to Color.White.copy(alpha = 0.33f), 0.18f to Color.White.copy(alpha = 0.33f), 0.27f to Color.Transparent,
+            start = Offset(0f, 0f), end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)))
+        .background(Brush.verticalGradient(0.2f to Color.Transparent, 0.4f to Color.White.copy(alpha = 0.35f), 0.41f to Color.Transparent))
+    else -> this
+}
+
+/** Pixel-art title-bar buttons from XP.css / 98.css (MIT), drawn crisp. */
+object ChromeImages {
+    private val cache = mutableMapOf<String, ImageBitmap?>()
+    fun get(name: String): ImageBitmap? = cache.getOrPut(name) {
+        runCatching {
+            ChromeImages::class.java.classLoader?.getResourceAsStream("chrome/$name.png")?.use { it.readBytes() }
+                ?.let { app.dashdeck.Platform.api.decodeImage(it) }
+        }.getOrNull()
+    }
+}
+
+@Composable
+private fun PixelImage(name: String, size: androidx.compose.ui.unit.Dp) {
+    ChromeImages.get(name)?.let {
+        androidx.compose.foundation.Image(it, null, Modifier.size(size), filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+    }
+}
+
+/** Raised 3-D edge using 98.css's four-color border (MIT): outer #dfdfdf/#0a0a0a, inner #fff/#808080. */
+fun Modifier.bevel(button: Boolean = false): Modifier = drawWithContent {
     drawContent()
     val w = size.width
     val h = size.height
-    val s = 2f * density
-    drawLine(Color.White, Offset(s / 2, h), Offset(s / 2, s / 2), s)
-    drawLine(Color.White, Offset(0f, s / 2), Offset(w, s / 2), s)
-    drawLine(Color(0xFF808080), Offset(w - s / 2, 0f), Offset(w - s / 2, h), s)
-    drawLine(Color(0xFF808080), Offset(0f, h - s / 2), Offset(w, h - s / 2), s)
-    drawRect(Color.Black, style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
+    val d = density
+    fun edge(i: Float, tl: Color, br: Color) {
+        val p = i * d
+        drawLine(tl, Offset(p, h - p), Offset(p, p), d)
+        drawLine(tl, Offset(p, p), Offset(w - p, p), d)
+        drawLine(br, Offset(w - p, p), Offset(w - p, h - p), d)
+        drawLine(br, Offset(p, h - p), Offset(w - p, h - p), d)
+    }
+    edge(0.5f, if (button) Color.White else Color(0xFFDFDFDF), Color(0xFF0A0A0A))
+    edge(1.5f, if (button) Color(0xFFDFDFDF) else Color.White, Color(0xFF808080))
 }
 
 /** Era-inspired title bars for the retro themes. */
@@ -124,44 +224,46 @@ fun RetroTitleBar(kind: AppKind, t: app.dashdeck.DashTheme) {
         Chrome.WIN95 -> Row(
             Modifier.fillMaxWidth().height(20.dp)
                 .background(Brush.horizontalGradient(listOf(Color(0xFF000080), Color(0xFF1084D0))))
-                .padding(start = 5.dp, end = 3.dp),
+                .padding(start = 4.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(kind.icon, null, tint = white, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(4.dp))
             Text(kind.title, color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            ClassicButton("_"); Spacer(Modifier.width(2.dp)); ClassicButton("×")
+            Win98Button("w98-minimize"); Win98Button("w98-maximize"); Spacer(Modifier.width(2.dp)); Win98Button("w98-close")
         }
         Chrome.XP -> Row(
             Modifier.fillMaxWidth().height(26.dp)
-                .background(Brush.verticalGradient(listOf(Color(0xFF3D95FF), Color(0xFF0A5FEA), Color(0xFF0846C4))))
-                .padding(horizontal = 7.dp),
+                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 7.dp))
+                .background(Brush.verticalGradient(
+                    0f to Color(0xFF0997FF), 0.08f to Color(0xFF0053EE), 0.4f to Color(0xFF0050EE), 0.88f to Color(0xFF0066FF),
+                    0.93f to Color(0xFF0066FF), 0.95f to Color(0xFF005BFF), 0.96f to Color(0xFF003DD7), 1f to Color(0xFF003DD7)
+                ))
+                .padding(start = 6.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(kind.icon, null, tint = white, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(kind.title, color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.size(20.dp, 18.dp).clip(RoundedCornerShape(3.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFFE87C6A), Color(0xFFC4331B))))
-                    .border(1.dp, white, RoundedCornerShape(3.dp)),
-                contentAlignment = Alignment.Center
-            ) { Text("×", color = white, fontSize = 13.sp, fontWeight = FontWeight.Black) }
+            Spacer(Modifier.width(5.dp))
+            Text(kind.title, color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF0F1089), Offset(1.5f, 1.5f), 0f)))
+            PixelImage("xp-minimize", 19.dp); Spacer(Modifier.width(2.dp))
+            PixelImage("xp-maximize", 19.dp); Spacer(Modifier.width(2.dp))
+            PixelImage("xp-close", 19.dp)
         }
         Chrome.WIN7 -> Row(
-            Modifier.fillMaxWidth().height(26.dp)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.08f))))
-                .padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(kind.icon, null, tint = white, modifier = Modifier.size(13.dp))
+            Icon(kind.icon, null, tint = Color.Black.copy(alpha = 0.75f), modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(6.dp))
-            Text(kind.title, color = white, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.size(34.dp, 17.dp).clip(RoundedCornerShape(3.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFFE8A093), Color(0xFFC6402B), Color(0xFFD86A52)))),
-                contentAlignment = Alignment.Center
-            ) { Text("×", color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            Text(kind.title, color = Color.Black, fontSize = 12.sp, modifier = Modifier.weight(1f),
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.White, Offset.Zero, 10f)))
+            Row(
+                Modifier.align(Alignment.Top).clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
+                    .border(1.dp, Color.Black.copy(alpha = 0.3f), RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
+            ) {
+                Win7Caption("–", false); Win7Caption("▢", false); Win7Caption("✕", true)
+            }
         }
         Chrome.AQUA -> Box(
             Modifier.fillMaxWidth().height(22.dp)
@@ -206,6 +308,31 @@ fun RetroTitleBar(kind: AppKind, t: app.dashdeck.DashTheme) {
             Text("—   ▢   ✕", color = t.subInk, fontSize = 10.sp)
         }
     }
+}
+
+@Composable
+private fun Win98Button(glyph: String) {
+    Box(Modifier.size(16.dp, 14.dp).background(Color(0xFFC0C0C0)).bevel(button = true), contentAlignment = Alignment.Center) {
+        ChromeImages.get(glyph)?.let {
+            androidx.compose.foundation.Image(it, null, Modifier.size((it.width / 3).dp, (it.height / 3).dp),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+        }
+    }
+}
+
+/** 7.css caption buttons: glassy gradient; close is red (#e0a197 → #cf796a → #d54f36). */
+@Composable
+private fun Win7Caption(label: String, close: Boolean) {
+    Box(
+        Modifier.size(if (close) 40.dp else 24.dp, 17.dp)
+            .background(
+                if (close) Brush.verticalGradient(0f to Color(0xE5E0A197), 0.25f to Color(0xFFCF796A), 0.5f to Color(0xFFCF796A), 0.5f to Color(0xFFD54F36), 1f to Color(0xFFD54F36))
+                else Brush.verticalGradient(0f to Color.White.copy(alpha = 0.5f), 0.45f to Color.White.copy(alpha = 0.3f), 0.5f to Color.Black.copy(alpha = 0.1f),
+                    0.75f to Color.Black.copy(alpha = 0.1f), 1f to Color.White.copy(alpha = 0.5f))
+            )
+            .border(0.5.dp, Color.White.copy(alpha = 0.65f)),
+        contentAlignment = Alignment.Center
+    ) { Text(label, color = Color.White, fontSize = if (close) 11.sp else 9.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable

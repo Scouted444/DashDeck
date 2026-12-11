@@ -155,6 +155,8 @@ The car's Now Playing screen shows the song and album art, and its play/pause an
 
 Switch from **⋯ → Theme** or **Settings → Theme**. The widgets follow your theme too.
 
+The **95, XP and 7** windows are built from the open-source remakes [98.css](https://github.com/jdan/98.css), [XP.css](https://github.com/botoxparty/XP.css) and [7.css](https://github.com/khang-nd/7.css). That covers their exact gradients, bevels and border colors, and the pixel-art caption buttons come straight from 98.css and XP.css. **Frutiger Aero** uses the glass-window recipe from [makeaero](https://github.com/Visnalize/makeaero). All four are MIT-licensed; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) or **Settings → Credits & Licenses** in the app.
+
 ## ✦ CarPlay
 
 | | |
@@ -252,5 +254,6 @@ project.yml          XcodeGen project definition
 <br>
 
 <p align="center">
+  <sub>Retro themes built on <a href="https://github.com/jdan/98.css">98.css</a>, <a href="https://github.com/botoxparty/XP.css">XP.css</a>, <a href="https://github.com/khang-nd/7.css">7.css</a> and <a href="https://github.com/Visnalize/makeaero">makeaero</a> (MIT)</sub><br>
   <sub>Built with SwiftUI · Weather by <a href="https://open-meteo.com">Open-Meteo</a> · Not affiliated with Apple or Spotify</sub>
 </p>

@@ -53,6 +53,14 @@ struct SettingsView: View {
                 #endif
 
                 Section {
+                    NavigationLink {
+                        CreditsView()
+                    } label: {
+                        SettingsRow(symbol: "heart.fill", color: .pink, title: "Credits & Licenses")
+                    }
+                }
+
+                Section {
                     #if !targetEnvironment(macCatalyst)
                     Button { LocationService.shared.resetTrip() } label: {
                         SettingsRow(symbol: "arrow.counterclockwise", color: .blue, title: "Reset Trip & Max Speed")
@@ -101,5 +109,31 @@ private struct SettingsRow: View {
                 Text(value).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// Credits for the open-source remakes the Retro & Classic themes use (MIT license notices).
+struct CreditsView: View {
+    var body: some View {
+        List {
+            Section {
+                Text("The Retro & Classic themes are built on these open-source remakes. DashDeck isn't affiliated with or endorsed by Microsoft or Apple.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            ForEach(Credits.items) { item in
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.name).font(.headline)
+                        Text(item.usedFor).font(.subheadline).foregroundStyle(.secondary)
+                        Text(item.copyright + " · MIT License").font(.caption).foregroundStyle(.secondary)
+                        if let url = URL(string: item.url) { Link(item.url, destination: url).font(.caption) }
+                    }
+                }
+            }
+            Section("MIT License") {
+                Text(Credits.mitText).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Credits")
     }
 }

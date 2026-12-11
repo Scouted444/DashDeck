@@ -31,6 +31,8 @@ struct Theme: Identifiable, Equatable {
     var bevel = false
     var pattern: BackgroundPattern = .none
     var retro = false
+    /// Frutiger Aero glass recipe (from makeaero, MIT).
+    var aeroGlass = false
 
     var background: some View { ThemeBackdrop(theme: self) }
 
@@ -104,11 +106,12 @@ struct Theme: Identifiable, Equatable {
                           tile: Color(hex: 0xECE9D8), tileStroke: Color(hex: 0x0054E3).opacity(0.7), accent: Color(hex: 0x0054E3),
                           radius: 8, chrome: .xp, fontDesign: .default, headerInk: .white, pattern: .bliss, retro: true)
 
-    static let win7 = Theme(id: "7", name: "7", scheme: .dark,
+    // Colors from 7.css (MIT, Khang Nguyen Duy): window #4580c4, frame #000000b3, body #f0f0f0
+    static let win7 = Theme(id: "7", name: "7", scheme: .light,
                             bgTop: Color(hex: 0x0D4A8C), bgBottom: Color(hex: 0x041A3D),
                             glow: Color(hex: 0x3FA7FF).opacity(0.55), glow2: Color(hex: 0x67E0FF).opacity(0.3),
-                            tile: .white.opacity(0.1), tileStroke: .white.opacity(0.45), accent: Color(hex: 0x7FD0FF), glass: true,
-                            radius: 8, chrome: .win7, fontDesign: .default, gloss: true, pattern: .aeroStreaks, retro: true)
+                            tile: Color(hex: 0xF0F0F0), tileStroke: Color.black.opacity(0.7), accent: Color(hex: 0x3A7BD5),
+                            radius: 6, chrome: .win7, fontDesign: .default, headerInk: .white, pattern: .aeroStreaks, retro: true)
 
     static let aqua = Theme(id: "aqua", name: "Aqua", scheme: .light,
                             bgTop: Color(hex: 0x6EA8EA), bgBottom: Color(hex: 0x1F4E9C),
@@ -124,8 +127,8 @@ struct Theme: Identifiable, Equatable {
     static let frutigerAero = Theme(id: "frutiger", name: "Frutiger Aero", scheme: .light,
                                     bgTop: Color(hex: 0x56C2FF), bgBottom: Color(hex: 0xDFF7FF),
                                     glow: .white.opacity(0.7), glow2: Color(hex: 0x7CE06A).opacity(0.75),
-                                    tile: .white.opacity(0.45), tileStroke: .white.opacity(0.95), accent: Color(hex: 0x0A84FF), glass: true,
-                                    radius: 22, headerInk: Color(hex: 0x0B3D91), gloss: true, pattern: .bubbles, retro: true)
+                                    tile: .white.opacity(0.35), tileStroke: .black.opacity(0.3), accent: Color(hex: 0x0A84FF), glass: true,
+                                    radius: 18, headerInk: Color(hex: 0x0B3D91), pattern: .bubbles, retro: true, aeroGlass: true)
 
     static let fluent = Theme(id: "fluent", name: "Fluent", scheme: .dark,
                               bgTop: Color(hex: 0x1B2033), bgBottom: Color(hex: 0x0C0E16),

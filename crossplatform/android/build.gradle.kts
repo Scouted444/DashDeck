@@ -48,6 +48,7 @@ android {
     }
 
     sourceSets["main"].java.srcDirs("src/main/kotlin", "../shared/src")
+    sourceSets["main"].resources.srcDirs("../shared/resources")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
