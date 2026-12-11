@@ -21,6 +21,8 @@ enum SpotifyAuth {
     // MARK: Stored tokens
 
     static var refreshToken: String? {
+        // Shared defaults first-class fallback: if a sideloader renamed the keychain group, the
+        // widgets can still find the token through the (resolved) App Group.
         get { keychainGet() ?? SharedStore.defaults.string(forKey: "spotify.refreshFallback") }
         set {
             if !keychainSet(newValue) {

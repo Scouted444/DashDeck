@@ -100,6 +100,13 @@ struct SettingsView: View {
 
                 #if !targetEnvironment(macCatalyst)
                 Section("CarPlay") {
+                    if SharedStore.isGroupWorking {
+                        Label("Widgets can see the app's data", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Label("Widgets can't see the app's data. Re-install with your sideloading tool's App Group / app extension options turned on.", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
                     Text("**Widgets** work in any car with iOS 26+ — Clock, Weather and **Spotify** (with play/pause and skip on touchscreen cars). Add them in iPhone Settings → General → CarPlay → your car, or swipe on the CarPlay Dashboard.")
                     Text("**Dash, Music and Spotify tabs** appear in CarPlay when DashDeck has Apple's CarPlay audio entitlement (not available to sideloaded builds).")
                     Text("Photos and videos stay on the phone — Apple doesn't let apps show them on the car screen.")
