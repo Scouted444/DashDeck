@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         if (wanted.isNotEmpty()) requestPermissions(wanted.toTypedArray(), 1)
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         Platform.api.startLocation()
     }
