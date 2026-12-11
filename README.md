@@ -133,7 +133,27 @@ The car's Now Playing screen shows the song and album art, and its play/pause an
   <img src=".github/assets/themes.png" alt="Midnight, OLED Black, Aurora, Sunset, Ocean, Forest, Neon, Glass and Daylight themes" width="100%">
 </p>
 
-Nine looks — **Midnight, OLED Black, Aurora, Sunset, Ocean, Forest, Neon, Glass** and the light **Daylight** theme. Switch from **⋯ → Theme** or **Settings → Theme**. The widgets follow your theme too.
+**Modern** — **Midnight, OLED Black, Aurora, Sunset, Ocean, Forest, Neon, Glass** and the light **Daylight** theme.
+
+<p align="center">
+  <img src=".github/assets/themes-classic.png" alt="95, XP, 7, Aqua, Platinum, Frutiger Aero, Fluent, Vaporwave and Terminal themes" width="100%">
+</p>
+
+**Retro & Classic** — every tile gets its era's window style, not just its colors:
+
+| Theme | Inspired by |
+|---|---|
+| **95** | Teal desktop, gray beveled windows, navy title bars with ▫ ✕ buttons |
+| **XP** | Blue title bars with the red close button, beige windows, green-hill sky |
+| **7** | Aero glass windows with glossy title bars over light streaks |
+| **Aqua** | Early Mac OS X: pinstriped title bars, gel traffic-light buttons, glossy windows |
+| **Platinum** | Classic Mac OS 8/9: striped title bars, close boxes, platinum gray |
+| **Frutiger Aero** | The glossy 2000s look: sky, bubbles, glass and fresh green |
+| **Fluent** | Windows 11: soft acrylic tiles and minimal window controls |
+| **Vaporwave** | Neon sunset with a synth grid horizon |
+| **Terminal** | Green-on-black monospace with CRT scanlines |
+
+Switch from **⋯ → Theme** or **Settings → Theme**. The widgets follow your theme too.
 
 ## ✦ CarPlay
 
