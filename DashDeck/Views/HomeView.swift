@@ -44,9 +44,13 @@ struct HomeView: View {
                                 Label("Edit Home Screen", systemImage: "square.grid.2x2")
                             }
                             Menu {
-                                ForEach(Theme.all) { t in
-                                    Button { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } } label: {
-                                        Label(t.name, systemImage: ThemeStore.shared.current.id == t.id ? "checkmark" : "circle.fill")
+                                ForEach([("Modern", Theme.modern), ("Retro & Classic", Theme.classics)], id: \.0) { group in
+                                    Section(group.0) {
+                                        ForEach(group.1) { t in
+                                            Button { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } } label: {
+                                                Label(t.name, systemImage: ThemeStore.shared.current.id == t.id ? "checkmark" : "circle.fill")
+                                            }
+                                        }
                                     }
                                 }
                             } label: { Label("Theme", systemImage: "paintpalette") }
@@ -202,6 +206,7 @@ private struct TileInteractions: ViewModifier {
 
 private struct HeaderView: View {
     private let weather = WeatherService.shared
+    private let themes = ThemeStore.shared
     @AppStorage("useFahrenheit", store: SharedStore.defaults) private var useF = true
 
     var body: some View {
@@ -213,8 +218,10 @@ private struct HeaderView: View {
                         .foregroundStyle(.secondary)
                         .textCase(.uppercase)
                     Text(greeting(ctx.date))
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.dash(32, .bold))
                 }
+                .foregroundStyle(themes.current.headerInk ?? .primary)
+                .shadow(color: themes.current.headerInk == .white ? .black.opacity(0.35) : .clear, radius: 3, y: 1)
                 Spacer()
                 if let w = weather.current {
                     HStack(spacing: 6) {
@@ -224,7 +231,8 @@ private struct HeaderView: View {
                     .font(.title3)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(Color.primary.opacity(0.08), in: Capsule())
+                    .foregroundStyle(themes.current.headerInk ?? .primary)
+                    .background((themes.current.headerInk ?? .primary).opacity(0.14), in: Capsule())
                 }
             }
         }
@@ -256,6 +264,7 @@ struct ThemedModifier: ViewModifier {
         content
             .preferredColorScheme(themes.current.scheme)
             .tint(themes.current.accent)
+            .fontDesign(themes.current.fontDesign)
     }
 }
 
@@ -345,7 +354,11 @@ struct DashCommands: Commands {
                 }
             }
             Menu("Theme") {
-                ForEach(Theme.all) { t in
+                ForEach(Theme.modern) { t in
+                    Button(t.name) { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } }
+                }
+                Divider()
+                ForEach(Theme.classics) { t in
                     Button(t.name) { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } }
                 }
             }

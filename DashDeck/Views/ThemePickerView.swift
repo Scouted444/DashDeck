@@ -7,8 +7,21 @@ struct ThemePickerView: View {
 
     var body: some View {
         ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                section("Modern", Theme.modern)
+                section("Retro & Classic", Theme.classics)
+            }
+            .padding(16)
+        }
+        .background(DashBackground())
+        .navigationTitle("Theme")
+    }
+
+    private func section(_ title: String, _ list: [Theme]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title.uppercased()).font(.caption.weight(.bold)).foregroundStyle(.secondary).padding(.top, 8)
             LazyVGrid(columns: cols, spacing: 14) {
-                ForEach(Theme.all) { theme in
+                ForEach(list) { theme in
                     Button {
                         withAnimation(.easeInOut(duration: 0.3)) { themes.select(theme) }
                     } label: {
@@ -17,10 +30,7 @@ struct ThemePickerView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(16)
         }
-        .background(DashBackground())
-        .navigationTitle("Theme")
     }
 }
 
@@ -52,8 +62,8 @@ struct ThemeCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Capsule().fill(ink.opacity(0.85)).frame(width: 64, height: 8)
                 HStack(spacing: 6) {
-                    miniTile { Text("7:42").font(.system(size: 18, weight: .semibold, design: .rounded)) }
-                    miniTile { Text("48°").font(.system(size: 18, weight: .semibold, design: .rounded)) }
+                    miniTile { Text("7:42") }
+                    miniTile { Text("48°") }
                 }
                 miniTile {
                     HStack(spacing: 6) {
@@ -70,21 +80,29 @@ struct ThemeCard: View {
         }
     }
 
-    private var ink: Color { theme.scheme == .dark ? .white : .black }
+    private var ink: Color { theme.ink ?? (theme.scheme == .dark ? .white : .black) }
 
     private func miniTile<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        content()
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .bottomLeading)
-            .padding(8)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                if theme.glass {
-                    shape.fill(.ultraThinMaterial)
-                } else {
-                    shape.fill(theme.tile)
-                }
+        let r = min(theme.radius * 0.4, 10)
+        let shape = RoundedRectangle(cornerRadius: r, style: .continuous)
+        return VStack(spacing: 0) {
+            if theme.chrome != .none {
+                Rectangle().fill(theme.chromeFill).frame(height: 6)
             }
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.tileStroke, lineWidth: 1))
-            .environment(\.colorScheme, theme.scheme)
+            content()
+                .font(.system(size: 18, weight: .semibold, design: theme.fontDesign))
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .bottomLeading)
+                .padding(6)
+        }
+        .background {
+            if theme.glass {
+                shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.tile))
+            } else {
+                shape.fill(theme.tile)
+            }
+        }
+        .overlay { if theme.bevel { BevelEdge() } else { shape.strokeBorder(theme.tileStroke, lineWidth: 1) } }
+        .clipShape(shape)
+        .environment(\.colorScheme, theme.scheme)
     }
 }

@@ -45,7 +45,7 @@ struct ClockWidgetView: View {
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(Fmt.time(entry.date, use24h: use24h, seconds: false))
-                    .font(.system(size: family == .systemSmall ? 44 : 56, weight: .semibold, design: .rounded))
+                    .font(.dash(family == .systemSmall ? 44 : 56, .semibold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
@@ -119,7 +119,7 @@ struct WeatherWidgetView: View {
                         .font(.title2)
                     Spacer(minLength: 0)
                     Text(Units.temp(w.temperatureC))
-                        .font(.system(size: 44, weight: .semibold, design: .rounded))
+                        .font(.dash(44, .semibold))
                     Text(WeatherAPI.label(for: w.code))
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)

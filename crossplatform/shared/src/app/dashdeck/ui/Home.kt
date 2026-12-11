@@ -145,15 +145,15 @@ private fun Header() {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
-            Text(Fmt.dayLong(now).uppercase(), color = t.subInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(greeting(now.hour), color = t.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(Fmt.dayLong(now).uppercase(), color = t.headerInk.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(greeting(now.hour), color = t.headerInk, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         }
         Weather.current?.let { w ->
-            Row(Modifier.clip(CircleShape).background(t.ink.copy(alpha = 0.08f)).padding(horizontal = 12.dp, vertical = 6.dp),
+            Row(Modifier.clip(CircleShape).background(t.headerInk.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(Weather.emoji(w.code), fontSize = 16.sp)
                 Spacer(Modifier.width(6.dp))
-                Text(Fmt.temp(w.tempC), color = t.ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(Fmt.temp(w.tempC), color = t.headerInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
         }
         if (!Nav.editing) {
@@ -337,6 +337,13 @@ private fun SettingsContent() {
                 }
             }
         }
+        Section("Retro & Classic themes") {
+            DashTheme.classics.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                    row.forEach { theme -> ThemeSwatch(theme, Modifier.weight(1f)) }
+                }
+            }
+        }
         Section("Units") {
             ToggleRow("Speed in mph (off = km/h)", Settings.useMph) { Settings.setMph(it) }
             ToggleRow("Temperature in °F (off = °C)", Settings.useFahrenheit) { Settings.setFahrenheit(it) }
@@ -388,11 +395,24 @@ private fun ThemeSwatch(theme: DashTheme, modifier: Modifier) {
                 .border(if (selected) 3.dp else 1.dp, if (selected) theme.accent else Color.Gray.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
                 .padding(8.dp)
         ) {
+            val r = RoundedCornerShape(minOf(theme.radius / 3, 6).dp)
+            val bar = when (theme.chrome) {
+                app.dashdeck.Chrome.NONE -> null
+                app.dashdeck.Chrome.WIN95 -> Brush.horizontalGradient(listOf(Color(0xFF000080), Color(0xFF1084D0)))
+                app.dashdeck.Chrome.XP -> Brush.verticalGradient(listOf(Color(0xFF3D95FF), Color(0xFF0846C4)))
+                app.dashdeck.Chrome.AQUA -> Brush.verticalGradient(listOf(Color(0xFFF2F2F2), Color(0xFFC9C9C9)))
+                app.dashdeck.Chrome.PLATINUM -> Brush.verticalGradient(listOf(Color(0xFFBBBBBB), Color(0xFFBBBBBB)))
+                else -> Brush.verticalGradient(listOf(theme.accent.copy(alpha = 0.4f), theme.accent.copy(alpha = 0.4f)))
+            }
+            @Composable
+            fun Mini(m: Modifier, fill: Color) = Column(m.height(26.dp).clip(r).background(fill).border(1.dp, theme.tileStroke, r)) {
+                if (bar != null) Box(Modifier.fillMaxWidth().height(5.dp).background(bar))
+            }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(6.dp)).background(theme.tile).border(1.dp, theme.tileStroke, RoundedCornerShape(6.dp)))
+                Mini(Modifier.fillMaxWidth(), theme.tile)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(6.dp)).background(theme.tile))
-                    Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(6.dp)).background(theme.accent.copy(alpha = 0.8f)))
+                    Mini(Modifier.weight(1f), theme.tile)
+                    Mini(Modifier.weight(1f), theme.accent.copy(alpha = 0.8f))
                 }
             }
         }

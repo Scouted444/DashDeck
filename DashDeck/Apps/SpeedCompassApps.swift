@@ -39,7 +39,7 @@ struct SpeedTile: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(Int(speed.rounded()))")
-                    .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                    .font(.dash(fontSize, .bold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.snappy, value: Int(speed))
@@ -83,7 +83,7 @@ struct SpeedGauge: View {
                     .animation(.easeOut(duration: 0.5), value: speed)
                 VStack(spacing: 0) {
                     Text("\(Int(speed.rounded()))")
-                        .font(.system(size: d * 0.32, weight: .bold, design: .rounded))
+                        .font(.dash(d * 0.32, .bold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text(unit).font(.system(size: d * 0.07)).foregroundStyle(.secondary)
@@ -163,7 +163,7 @@ struct CompassTile: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(h.map { Units.cardinal($0) } ?? "—")
-                        .font(.system(size: size == .wide ? 56 : 46, weight: .bold, design: .rounded))
+                        .font(.dash(size == .wide ? 56 : 46, .bold))
                     Text(h.map { "\(Int($0))°" } ?? "No heading")
                         .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 }
@@ -223,7 +223,7 @@ struct CompassFullView: View {
         let heading = location.headingDegrees ?? 0
         VStack(spacing: 30) {
             Text(location.headingDegrees == nil ? "—" : "\(Int(heading))° \(Units.cardinal(heading))")
-                .font(.system(size: 54, weight: .bold, design: .rounded))
+                .font(.dash(54, .bold))
                 .monospacedDigit()
             CompassDial(heading: heading)
                 .frame(width: 300, height: 300)

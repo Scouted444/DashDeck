@@ -31,7 +31,7 @@ struct ClockTile: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(Fmt.time(d, use24h: use24h, seconds: false))
-                    .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+                    .font(.dash(fontSize, .semibold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
@@ -77,7 +77,7 @@ struct ClockFullView: View {
     private func digital(_ d: Date) -> some View {
         VStack(spacing: 6) {
             Text(Fmt.time(d, use24h: use24h, seconds: true) + (use24h ? "" : " " + Fmt.amPM(d)))
-                .font(.system(size: 54, weight: .semibold, design: .rounded))
+                .font(.dash(54, .semibold))
                 .monospacedDigit()
             Text(d, format: .dateTime.weekday(.wide).month(.wide).day().year())
                 .font(.title3)

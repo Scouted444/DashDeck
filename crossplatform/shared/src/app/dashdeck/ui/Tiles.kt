@@ -36,6 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import app.dashdeck.Chrome
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -55,16 +60,26 @@ import app.dashdeck.Weather
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A tile card: label on top, live content below. */
+/** A tile card: label (or a retro title bar) on top, live content below. */
 @Composable
 fun TileCard(tile: DashTile, modifier: Modifier = Modifier) {
     val t = ThemeStore.current
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(t.radius.dp)
     val bleed = tile.kind == AppKind.MAP || tile.kind == AppKind.PHOTOS
     Box(
-        modifier.fillMaxSize().clip(shape).background(t.tile).border(1.dp, t.tileStroke, shape)
+        modifier.fillMaxSize()
+            .then(if (t.retro && !t.bevel) Modifier.shadow(6.dp, shape) else Modifier)
+            .clip(shape)
+            .background(t.tile)
+            .then(if (t.bevel) Modifier.bevel() else Modifier.border(if (t.retro) 1.5.dp else 1.dp, t.tileStroke, shape))
     ) {
-        if (bleed) {
+        if (t.chrome != Chrome.NONE) {
+            Column(Modifier.fillMaxSize().padding(if (t.bevel) 3.dp else 0.dp)) {
+                RetroTitleBar(tile.kind, t)
+                if (bleed) Box(Modifier.fillMaxSize()) { TileContent(tile) }
+                else Box(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.BottomStart) { TileContent(tile) }
+            }
+        } else if (bleed) {
             TileContent(tile)
             Row(
                 Modifier.padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
@@ -77,6 +92,133 @@ fun TileCard(tile: DashTile, modifier: Modifier = Modifier) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) { TileContent(tile) }
             }
         }
+        if (t.gloss) {
+            Box(
+                Modifier.fillMaxWidth().fillMaxHeight(0.45f).padding(2.dp)
+                    .clip(RoundedCornerShape(topStart = t.radius.dp, topEnd = t.radius.dp, bottomStart = (t.radius * 2).dp, bottomEnd = (t.radius * 2).dp))
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.06f))))
+            )
+        }
+    }
+}
+
+/** Raised 3-D edge (95 / Platinum style). */
+fun Modifier.bevel(): Modifier = drawWithContent {
+    drawContent()
+    val w = size.width
+    val h = size.height
+    val s = 2f * density
+    drawLine(Color.White, Offset(s / 2, h), Offset(s / 2, s / 2), s)
+    drawLine(Color.White, Offset(0f, s / 2), Offset(w, s / 2), s)
+    drawLine(Color(0xFF808080), Offset(w - s / 2, 0f), Offset(w - s / 2, h), s)
+    drawLine(Color(0xFF808080), Offset(0f, h - s / 2), Offset(w, h - s / 2), s)
+    drawRect(Color.Black, style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
+}
+
+/** Era-inspired title bars for the retro themes. */
+@Composable
+fun RetroTitleBar(kind: AppKind, t: app.dashdeck.DashTheme) {
+    val white = Color.White
+    when (t.chrome) {
+        Chrome.NONE -> Unit
+        Chrome.WIN95 -> Row(
+            Modifier.fillMaxWidth().height(20.dp)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF000080), Color(0xFF1084D0))))
+                .padding(start = 5.dp, end = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(kind.icon, null, tint = white, modifier = Modifier.size(12.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(kind.title, color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            ClassicButton("_"); Spacer(Modifier.width(2.dp)); ClassicButton("×")
+        }
+        Chrome.XP -> Row(
+            Modifier.fillMaxWidth().height(26.dp)
+                .background(Brush.verticalGradient(listOf(Color(0xFF3D95FF), Color(0xFF0A5FEA), Color(0xFF0846C4))))
+                .padding(horizontal = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(kind.icon, null, tint = white, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(kind.title, color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(20.dp, 18.dp).clip(RoundedCornerShape(3.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFE87C6A), Color(0xFFC4331B))))
+                    .border(1.dp, white, RoundedCornerShape(3.dp)),
+                contentAlignment = Alignment.Center
+            ) { Text("×", color = white, fontSize = 13.sp, fontWeight = FontWeight.Black) }
+        }
+        Chrome.WIN7 -> Row(
+            Modifier.fillMaxWidth().height(26.dp)
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.08f))))
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(kind.icon, null, tint = white, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(kind.title, color = white, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(34.dp, 17.dp).clip(RoundedCornerShape(3.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFE8A093), Color(0xFFC6402B), Color(0xFFD86A52)))),
+                contentAlignment = Alignment.Center
+            ) { Text("×", color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
+        Chrome.AQUA -> Box(
+            Modifier.fillMaxWidth().height(22.dp)
+                .background(Brush.verticalGradient(listOf(Color(0xFFF2F2F2), Color(0xFFC9C9C9))))
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEach { c ->
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(Brush.radialGradient(listOf(c.copy(alpha = 0.6f), c))))
+                }
+            }
+            Text(kind.title, color = Color.Black.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Chrome.PLATINUM -> Row(
+            Modifier.fillMaxWidth().height(20.dp).background(Color(0xFFDDDDDD)).padding(horizontal = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(11.dp).background(Color(0xFFDDDDDD)).bevel())
+            Stripes(Modifier.weight(1f))
+            Text(kind.title, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
+            Stripes(Modifier.weight(1f))
+            Box(Modifier.size(11.dp).background(Color(0xFFDDDDDD)).bevel())
+        }
+        Chrome.TERMINAL -> Row(
+            Modifier.fillMaxWidth().height(24.dp).drawWithContent {
+                drawContent()
+                drawLine(t.accent.copy(alpha = 0.5f), Offset(0f, size.height - 1), Offset(size.width, size.height - 1), 1f * density)
+            }.padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("> ${kind.title.lowercase()}_", color = t.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("[x]", color = t.accent.copy(alpha = 0.7f), fontSize = 11.sp)
+        }
+        Chrome.FLUENT -> Row(
+            Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(kind.icon, null, tint = kind.color, modifier = Modifier.size(12.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(kind.title, color = t.subInk, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text("—   ▢   ✕", color = t.subInk, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun ClassicButton(label: String) {
+    Box(Modifier.size(15.dp, 13.dp).background(Color(0xFFC0C0C0)).bevel(), contentAlignment = Alignment.Center) {
+        Text(label, color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Black, lineHeight = 9.sp)
+    }
+}
+
+@Composable
+private fun Stripes(modifier: Modifier) {
+    Column(modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        repeat(6) { Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF888888))) }
     }
 }
 

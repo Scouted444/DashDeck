@@ -9,15 +9,24 @@ struct TileContainer: View {
     @State private var hovering = false
     private let store = DashboardStore.shared
     private let themes = ThemeStore.shared
-    private let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+    private var theme: Theme { themes.current }
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: theme.radius, style: theme.radius > 10 ? .continuous : .circular)
+    }
 
     var body: some View {
         content
+            .foregroundStyle(theme.ink ?? .primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { tileBackground }
-            .overlay(shape.strokeBorder(themes.current.tileStroke, lineWidth: 1))
+            .overlay { if theme.gloss { GlossHighlight(radius: theme.radius) } }
+            .overlay {
+                if theme.bevel { BevelEdge() }
+                else { shape.strokeBorder(theme.tileStroke, lineWidth: theme.retro ? 1.5 : 1) }
+            }
             .clipShape(shape)
             .contentShape(shape)
+            .shadow(color: theme.retro && !theme.bevel ? .black.opacity(0.3) : .clear, radius: 10, y: 4)
             .scaleEffect(hovering && !editing ? 1.015 : 1)
             .shadow(color: .black.opacity(hovering && !editing ? 0.35 : 0), radius: 18, y: 8)
             .animation(.easeOut(duration: 0.18), value: hovering)
@@ -31,7 +40,20 @@ struct TileContainer: View {
     }
 
     @ViewBuilder private var content: some View {
-        if tile.kind.isFullBleed {
+        if theme.chrome != .none {
+            // Retro themes: a real title bar, then the app.
+            VStack(spacing: 0) {
+                RetroTitleBar(kind: tile.kind, theme: theme)
+                if tile.kind.isFullBleed {
+                    tile.kind.tile(tile.size)
+                } else {
+                    tile.kind.tile(tile.size)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .padding(12)
+                }
+            }
+            .padding(theme.bevel ? 3 : 0)
+        } else if tile.kind.isFullBleed {
             tile.kind.tile(tile.size)
                 .overlay(alignment: .topLeading) {
                     label
@@ -51,10 +73,10 @@ struct TileContainer: View {
     }
 
     @ViewBuilder private var tileBackground: some View {
-        if themes.current.glass {
-            shape.fill(.ultraThinMaterial)
+        if theme.glass {
+            shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.tile))
         } else {
-            shape.fill(themes.current.tile)
+            shape.fill(theme.tile)
         }
     }
 

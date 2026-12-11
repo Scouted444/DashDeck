@@ -49,7 +49,7 @@ struct WeatherTile: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .center, spacing: 8) {
                 Text(Units.temp(w.temperatureC, fahrenheit: useF))
-                    .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+                    .font(.dash(fontSize, .semibold))
                 Image(systemName: WeatherAPI.symbol(for: w.code))
                     .symbolRenderingMode(.multicolor)
                     .font(.system(size: fontSize * 0.55))
@@ -99,7 +99,7 @@ struct WeatherFullView: View {
                     .symbolRenderingMode(.multicolor)
                     .font(.system(size: 110))
                 Text(Units.temp(w.temperatureC, fahrenheit: useF))
-                    .font(.system(size: 96, weight: .semibold, design: .rounded))
+                    .font(.dash(96, .semibold))
                 Text(WeatherAPI.label(for: w.code)).font(.title2)
                 HStack(spacing: 24) {
                     Label("H \(Units.temp(w.highC, fahrenheit: useF))", systemImage: "arrow.up")
