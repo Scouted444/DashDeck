@@ -11,26 +11,18 @@ struct DashDeckApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             HomeView()
                 .themed()
-                .onAppear {
-                    UIApplication.shared.isIdleTimerDisabled = keepAwake
-                    Self.configureMacWindows()
-                }
+                .onAppear { UIApplication.shared.isIdleTimerDisabled = keepAwake }
                 .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         }
         .commands { DashCommands() }
-    }
 
-    /// Mac: sensible minimum window size and a clean, title-less title bar.
-    private static func configureMacWindows() {
-        #if targetEnvironment(macCatalyst)
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            scene.sizeRestrictions?.minimumSize = CGSize(width: 720, height: 560)
-            scene.titlebar?.titleVisibility = .hidden
-            scene.titlebar?.toolbarStyle = .unifiedCompact
+        // Tiles popped out onto the desktop (Mac) or into their own window (iPad).
+        WindowGroup("Desk Tile", id: "tile", for: String.self) { $kind in
+            DeskTileWindow(kindRaw: $kind)
         }
-        #endif
+        .handlesExternalEvents(matching: [DeskTileStore.activityType])
     }
 }

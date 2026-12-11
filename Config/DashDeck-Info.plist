@@ -37,6 +37,10 @@
 	<array>
 		<string>spotify</string>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.scouted444.dashdeck.tile</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchScreen</key>

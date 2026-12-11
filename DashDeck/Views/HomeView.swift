@@ -5,7 +5,7 @@ struct HomeView: View {
     private let location = LocationService.shared
 
     @Bindable private var router = HomeRouter.shared
-    @State private var opened: DashAppKind?
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NavigationStack {
@@ -21,7 +21,7 @@ struct HomeView: View {
                                 ForEach(store.visibleTiles) { tile in
                                     TileContainer(tile: tile, editing: router.editing)
                                         .tileSize(tile.size)
-                                        .onTapGesture { if !router.editing { opened = tile.kind } }
+                                        .onTapGesture { if !router.editing { router.opened = tile.kind } }
                                         .modifier(TileInteractions(tile: tile, editing: router.editing, store: store,
                                                                    startEditing: { withAnimation(.snappy) { router.editing = true } }))
                                 }
@@ -58,16 +58,41 @@ struct HomeView: View {
             .overlay(alignment: .bottom) { if router.editing { editBar } }
             .sheet(isPresented: $router.showLibrary) { AppLibraryView() }
             .sheet(isPresented: $router.showSettings) { SettingsView() }
-            .fullScreenCover(item: $opened) { kind in AppHost(kind: kind) }
+            .fullScreenCover(item: $router.opened) { kind in AppHost(kind: kind) }
             .onOpenURL { url in
                 // dashdeck://weather etc. (used by widgets)
-                if let k = DashAppKind(rawValue: url.host ?? "") { opened = k }
+                if let k = DashAppKind(rawValue: url.host ?? "") { router.opened = k }
             }
+            .onChange(of: router.popOut) { _, kind in
+                // Menu bar "Pop Out" requests
+                guard let kind else { return }
+                openWindow(id: "tile", value: kind.rawValue)
+                router.popOut = nil
+            }
+            .background(SceneReader(onScene: Self.configureMainWindow))
         }
         .task {
+            reopenDeskTiles()
             location.start()
             SpotifyService.shared.start()
         }
+    }
+
+    /// Puts back the tiles that were on the desktop last time.
+    private func reopenDeskTiles() {
+        guard DeskTileStore.isSupported else { return }
+        for raw in DeskTileStore.shared.pinned where DashAppKind(rawValue: raw)?.isAvailable == true {
+            openWindow(id: "tile", value: raw) // brings an existing one forward instead of duplicating
+        }
+    }
+
+    /// Mac: sensible minimum size and a clean, title-less title bar for the main window.
+    private static func configureMainWindow(_ scene: UIWindowScene) {
+        #if targetEnvironment(macCatalyst)
+        scene.sizeRestrictions?.minimumSize = CGSize(width: 720, height: 560)
+        scene.titlebar?.titleVisibility = .hidden
+        scene.titlebar?.toolbarStyle = .unifiedCompact
+        #endif
     }
 
     private var editBar: some View {
@@ -107,6 +132,27 @@ private struct TileInteractions: ViewModifier {
     let editing: Bool
     let store: DashboardStore
     let startEditing: () -> Void
+    @Environment(\.openWindow) private var openWindow
+
+    private var popOutTitle: String {
+        #if targetEnvironment(macCatalyst)
+        return "Pop Out to Desktop"
+        #else
+        return "Open in New Window"
+        #endif
+    }
+
+    /// Dragging a tile out of the window opens it as a desk tile.
+    private func dragItem() -> NSItemProvider {
+        let activity = NSUserActivity(activityType: DeskTileStore.activityType)
+        activity.targetContentIdentifier = DeskTileStore.activityType
+        activity.userInfo = ["kind": tile.kind.rawValue]
+        activity.title = tile.kind.title
+        let provider = NSItemProvider()
+        provider.registerObject(activity, visibility: .all)
+        provider.suggestedName = tile.kind.title
+        return provider
+    }
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -118,8 +164,29 @@ private struct TileInteractions: ViewModifier {
                     store.move(dragged, to: tile.kind)
                     return true
                 }
+        } else if DeskTileStore.isSupported {
+            content
+                .onDrag { dragItem() }
+                .contextMenu { menuItems(popOut: true) }
         } else {
-            content.contextMenu {
+            content.contextMenu { menuItems(popOut: false) }
+        }
+    }
+
+    @ViewBuilder
+    private func menuItems(popOut: Bool) -> some View {
+        if popOut {
+            Button { openWindow(id: "tile", value: tile.kind.rawValue) } label: {
+                Label(popOutTitle, systemImage: "rectangle.portrait.and.arrow.forward")
+            }
+            Divider()
+        }
+        menuCore()
+    }
+
+    @ViewBuilder
+    private func menuCore() -> some View {
+        Group {
                 Picker("Size", selection: Binding(get: { tile.size }, set: { store.setSize(tile.kind, $0) })) {
                     ForEach(TileSize.allCases) { s in Label(s.label, systemImage: s.symbol).tag(s) }
                 }
@@ -131,7 +198,6 @@ private struct TileInteractions: ViewModifier {
                 }
             }
         }
-    }
 }
 
 private struct HeaderView: View {
@@ -259,6 +325,10 @@ final class HomeRouter {
     var editing = false
     var showLibrary = false
     var showSettings = false
+    /// App opened full screen in the main window.
+    var opened: DashAppKind?
+    /// Tile the menu bar asked to pop out.
+    var popOut: DashAppKind?
 }
 
 /// Menu bar commands (Mac) / keyboard shortcuts (iPad with keyboard).
@@ -269,6 +339,11 @@ struct DashCommands: Commands {
                 .keyboardShortcut("a", modifiers: [.command, .shift])
             Button("Edit Home Screen") { withAnimation(.snappy) { HomeRouter.shared.editing.toggle() } }
                 .keyboardShortcut("e", modifiers: .command)
+            Menu("Pop Out to Desktop") {
+                ForEach(DashboardStore.shared.visibleTiles) { t in
+                    Button(t.kind.title) { HomeRouter.shared.popOut = t.kind }
+                }
+            }
             Menu("Theme") {
                 ForEach(Theme.all) { t in
                     Button(t.name) { withAnimation(.easeInOut(duration: 0.3)) { ThemeStore.shared.select(t) } }

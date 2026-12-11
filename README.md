@@ -84,7 +84,18 @@ The same dashboard in a resizable Mac window. It grows to **6 columns** on big s
 | `⌘ ⇧ A` | Add App |
 | `⌘ E` | Edit Home Screen |
 | `⌘ ,` | Settings |
-| | Theme (switch from the menu) |
+| | Pop Out to Desktop ▸ (any tile) |
+| | Theme ▸ |
+
+### Desk tiles
+
+Put any tile straight onto your Mac desktop, like a widget. **Drag it out of the window**, right-click it → **Pop Out to Desktop**, or use **Dashboard → Pop Out to Desktop** in the menu bar. Each desk tile stays where you put it, comes back the next time you open DashDeck, and keeps updating live. Right-click a desk tile to change it:
+
+- **Opacity** — Solid (100%) down to 30% see-through
+- **Position** — *On Desktop* (sits on your wallpaper, behind other windows, on every Space), *Normal Window*, or *Always on Top*
+- **Size** — Small, Wide or Large
+
+Double-click a desk tile to open that app in DashDeck. On iPad, the same tiles open in their own windows (great with Stage Manager).
 
 Clock, Weather, Maps, Spotify, Photos and Videos all work on Mac. Speed and Compass are iPhone-only (Macs have no GPS or compass), and so is the Apple Music app. Spotify plays on the Mac itself when nothing else is playing. Works on Apple Silicon and Intel Macs, macOS 14+.
 
